@@ -1,23 +1,134 @@
+// ── src/store/authStore.js ────────────────────────────────────────────────────
+// Store Zustand unifié — Authentification + Chat
+// Gère : currentUser, auth state, chat state
+
 import { create } from 'zustand';
 import { chatApi } from '../services/api';
+import { authApi } from '../services/api';
+import { ROLE_REDIRECTS } from '../constants/routes';
 
 export const useAuthStore = create((set, get) => ({
-  user: null,
-  users: [],
-  invitations: [],
-  messages: [],
-  activeContactId: null,
-  loading: false,
-  error: null,
+  // ── Auth State ──
+  currentUser:     null,
+  isAuthenticated: false,
+  authLoading:     false,
+  authError:       null,
 
-  // Fetch initial data from local storage
+  // ── Chat State (héritage) ──
+  users:          [],
+  invitations:    [],
+  messages:       [],
+  activeContactId: null,
+  loading:        false,
+  error:          null,
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // AUTH ACTIONS
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // Connexion via sélection de compte de démo ou credentials
+  login: async (userId) => {
+    set({ authLoading: true, authError: null });
+    try {
+      const result = await authApi.login(userId);
+      set({
+        currentUser:     result.user,
+        isAuthenticated: true,
+        authLoading:     false,
+        authError:       null,
+      });
+      return result.user;
+    } catch (err) {
+      set({ authError: err.message, authLoading: false });
+      throw err;
+    }
+  },
+
+  // Connexion par email/password
+  loginWithCredentials: async (email, password) => {
+    set({ authLoading: true, authError: null });
+    try {
+      const result = await authApi.loginWithCredentials(email, password);
+      set({
+        currentUser:     result.user,
+        isAuthenticated: true,
+        authLoading:     false,
+        authError:       null,
+      });
+      return result.user;
+    } catch (err) {
+      set({ authError: err.message, authLoading: false });
+      throw err;
+    }
+  },
+
+  // Déconnexion
+  logout: async () => {
+    set({ authLoading: true });
+    try {
+      await authApi.logout();
+      set({
+        currentUser:     null,
+        isAuthenticated: false,
+        users:           [],
+        invitations:     [],
+        messages:        [],
+        activeContactId: null,
+        authLoading:     false,
+        authError:       null,
+      });
+    } catch (err) {
+      set({ authError: err.message, authLoading: false });
+    }
+  },
+
+  // Inscription
+  register: async (data) => {
+    set({ authLoading: true, authError: null });
+    try {
+      const result = await authApi.register(data);
+      set({ authLoading: false });
+      return result;
+    } catch (err) {
+      set({ authError: err.message, authLoading: false });
+      throw err;
+    }
+  },
+
+  // Vérifier si un token existe au démarrage
+  checkAuth: async () => {
+    const token = localStorage.getItem('edu_auth_token');
+    if (!token) {
+      set({ isAuthenticated: false, currentUser: null });
+      return;
+    }
+    try {
+      const user = await authApi.getCurrentUser();
+      if (user) {
+        set({ currentUser: user, isAuthenticated: true });
+        // Synchroniser le chat aussi
+        await get().fetchInitialData();
+      } else {
+        set({ isAuthenticated: false, currentUser: null });
+      }
+    } catch {
+      set({ isAuthenticated: false, currentUser: null });
+    }
+  },
+
+  clearError: () => set({ authError: null, error: null }),
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // CHAT ACTIONS (héritage)
+  // ─────────────────────────────────────────────────────────────────────────
+
   fetchInitialData: async () => {
     set({ loading: true, error: null });
     try {
       const currentUser = await chatApi.getCurrentUser();
-      const allUsers = await chatApi.getUsers();
+      const allUsers    = await chatApi.getUsers();
       const invitations = await chatApi.getInvitations();
-      
+
       let activeMsgs = [];
       const { activeContactId } = get();
       if (activeContactId) {
@@ -25,18 +136,16 @@ export const useAuthStore = create((set, get) => ({
       }
 
       set({
-        user: currentUser,
-        users: allUsers,
-        invitations: invitations,
-        messages: activeMsgs,
-        loading: false
+        users:      allUsers,
+        invitations,
+        messages:   activeMsgs,
+        loading:    false,
       });
     } catch (err) {
       set({ error: err.message, loading: false });
     }
   },
 
-  // Set selected contact for chat
   selectContact: async (contactId) => {
     set({ activeContactId: contactId, loading: true });
     try {
@@ -47,7 +156,6 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Accept a chat invitation
   acceptInvitation: async (invitationId) => {
     set({ loading: true });
     try {
@@ -58,7 +166,6 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Decline a chat invitation
   declineInvitation: async (invitationId) => {
     set({ loading: true });
     try {
@@ -69,7 +176,6 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Send an invitation
   sendInvitation: async (receiverId, message) => {
     set({ loading: true });
     try {
@@ -80,16 +186,11 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Send a message in active chat
   sendMessage: async (content) => {
     const { activeContactId } = get();
     if (!activeContactId) return;
-
     try {
-      // Send message
       await chatApi.sendMessage(activeContactId, content);
-      
-      // Update local state immediately for instant feedback
       const msgs = await chatApi.getMessages(activeContactId);
       set({ messages: msgs });
     } catch (err) {
@@ -97,7 +198,6 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Force refetch messages (e.g. on auto-reply trigger)
   refetchMessages: async () => {
     const { activeContactId } = get();
     if (!activeContactId) return;
@@ -107,7 +207,7 @@ export const useAuthStore = create((set, get) => ({
     } catch (err) {
       console.error('Failed to refetch messages', err);
     }
-  }
+  },
 }));
 
 // Setup window listener for simulated message auto-replies

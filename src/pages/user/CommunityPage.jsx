@@ -1,151 +1,148 @@
-﻿import { useState } from 'react'
+// ── src/pages/user/CommunityPage.jsx ──────────────────────────────────────────
+import { useState, useEffect, useCallback } from 'react'
 import UserLayout from '../../layouts/UserLayout'
+import PostCard from '../../components/community/PostCard'
+import CreatePostForm from '../../components/community/CreatePostForm'
+import { communityApi } from '../../services/api'
+import { Users, MessageCircle, ArrowUpRight, Flame } from 'lucide-react'
 
-const stats = [
-  { value: '3.4K', label: 'Membres',              color: 'text-blue-500'  },
-  { value: '248',  label: 'Discussions actives',   color: 'text-blue-500'  },
-  { value: '1.2K', label: "Reponses aujourd'hui",  color: 'text-teal-500'  },
-  { value: '92%',  label: 'Taux de reponse',       color: 'text-blue-400'  },
+const BACHELIER_TAGS = [
+  { id: 'Tous', label: '🌍 Tous les thèmes' },
+  { id: 'orientation', label: '🧭 Orientation' },
+  { id: 'logement', label: '🏠 Logement' },
+  { id: 'bourse', label: '📢 Bourses' },
+  { id: 'vie-sociale', label: '🎉 Vie Sociale' }
 ]
 
-const categories = ['Tous', 'Examen', 'Cours', 'Stage', 'Campus']
-
-const posts = [
-  {
-    id: 1,
-    tag: 'cours',
-    auteur: 'Aminata K',
-    role: 'Etudiante en L2.',
-    temps: 'il y a 2h',
-    contenu: "Partage de notes Analyse Mathématique II — L2 Sciences.\nTrès utile pour les examens de juin !",
-    likes: 78,
-    border: 'border-orange-300',
-  },
+const ETUDIANT_TAGS = [
+  { id: 'Tous', label: '🌍 Tous les thèmes' },
+  { id: 'cours', label: '📚 Cours & Notes' },
+  { id: 'stages', label: '🚀 Offres de Stage' },
+  { id: 'projets', label: '💻 Projets' },
+  { id: 'vie-campus', label: '🏛️ Vie du Campus' }
 ]
 
-export default function CommunityPage() {
-  const [categorie, setCategorie] = useState('Tous')
-  const [reponse,   setReponse]   = useState('')
+export default function CommunityPage({ type = 'bachelier' }) {
+  const [posts, setPosts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [selectedTag, setSelectedTag] = useState('Tous')
+
+  const tags = type === 'bachelier' ? BACHELIER_TAGS : ETUDIANT_TAGS
+
+  const fetchPosts = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const apiTag = selectedTag === 'Tous' ? null : selectedTag
+      const data = await communityApi.getPosts(type, { tag: apiTag })
+      setPosts(data)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [type, selectedTag])
+
+  useEffect(() => {
+    fetchPosts()
+  }, [fetchPosts])
+
+  // Quand la communauté change, on reset le tag sélectionné
+  useEffect(() => {
+    setSelectedTag('Tous')
+  }, [type])
+
+  const handlePostCreated = () => {
+    fetchPosts()
+  }
+
+  // Stats simulées selon la commu
+  const statCards = [
+    { label: 'Membres inscrits', value: type === 'bachelier' ? '1 820' : '4 650', icon: Users, color: 'text-blue-500 bg-blue-50' },
+    { label: 'Discussions', value: posts.length.toString(), icon: MessageCircle, color: 'text-teal-500 bg-teal-50' },
+    { label: 'En ligne', value: type === 'bachelier' ? '142' : '318', icon: Flame, color: 'text-orange-500 bg-orange-50' },
+  ]
 
   return (
     <UserLayout>
-      <div className="flex flex-col gap-4 sm:gap-5">
-
-        {/* ── EN-TÊTE ── */}
+      <div className="flex flex-col gap-6 max-w-4xl mx-auto">
+        {/* En-tête */}
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 flex items-center gap-2">
-            👥 Communauté Bacheliers
+          <h1 className="text-xl sm:text-2xl font-black text-slate-800 flex items-center gap-2.5">
+            👥 {type === 'bachelier' ? 'Espace Bacheliers' : 'Espace Étudiants'}
           </h1>
-          <p className="text-green-500 text-xs sm:text-sm font-semibold flex items-center gap-1.5 mt-0.5">
-            <span className="w-2 h-2 rounded-full bg-green-500 flex-shrink-0" />
-            1 247 Etudiants en ligne
+          <p className="text-slate-400 text-xs sm:text-sm mt-1">
+            {type === 'bachelier' 
+              ? 'Posez vos questions et échangez avec vos pairs et des étudiants aînés sur vos futures études.' 
+              : 'Échangez vos cours, partagez des opportunités de stage et collaborez sur des projets.'
+            }
           </p>
         </div>
 
-        {/* ── STATS ── */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {stats.map((stat, i) => (
-            <div key={i}
-              className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 flex flex-col items-center text-center gap-1">
-              <span className={`text-2xl sm:text-3xl font-extrabold ${stat.color}`}>
-                {stat.value}
-              </span>
-              <span className="text-gray-500 text-[10px] sm:text-xs leading-tight">
-                {stat.label}
-              </span>
-            </div>
-          ))}
+        {/* Widgets Stats */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {statCards.map((stat, idx) => {
+            const Icon = stat.icon
+            return (
+              <div key={idx} className="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex items-center gap-4 hover:shadow-md transition">
+                <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${stat.color} flex-shrink-0`}>
+                  <Icon className="w-5.5 h-5.5" />
+                </div>
+                <div>
+                  <p className="text-xl font-black text-slate-800 tracking-tight">{stat.value}</p>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{stat.label}</p>
+                </div>
+              </div>
+            )
+          })}
         </div>
 
-        {/* ── FILTRES CATÉGORIES ── */}
-        <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1">
-          {categories.map((cat) => (
+        {/* Formulaire création post */}
+        <CreatePostForm communityType={type} onPostCreated={handlePostCreated} />
+
+        {/* Filtres thématiques */}
+        <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 border-b border-slate-100">
+          {tags.map((tag) => (
             <button
-              key={cat}
-              onClick={() => setCategorie(cat)}
+              key={tag.id}
+              onClick={() => setSelectedTag(tag.id)}
               className={`
-                whitespace-nowrap px-3 sm:px-5 py-2 rounded-xl
-                text-xs sm:text-sm font-semibold transition flex-shrink-0
-                ${categorie === cat
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white border border-gray-200 text-gray-600 hover:text-blue-600 hover:border-blue-300'}
+                whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition flex-shrink-0 border
+                ${selectedTag === tag.id
+                  ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
+                  : 'bg-white border-slate-200 text-slate-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200'}
               `}
             >
-              {cat}
+              {tag.label}
             </button>
           ))}
         </div>
 
-        {/* ── POSTS ── */}
-        <div className="flex flex-col gap-3">
-          {posts.map((post) => (
-            <div key={post.id}
-              className={`bg-white rounded-2xl p-4 sm:p-5 border-2 ${post.border} flex flex-col gap-3`}>
-
-              {/* Tag + Auteur + Temps */}
-              <div className="flex items-start justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  {/* Tag */}
-                  <span className="bg-gray-100 text-gray-600 text-[10px] font-semibold px-2.5 py-1 rounded-full flex-shrink-0">
-                    {post.tag}
-                  </span>
-                  {/* Avatar + Auteur */}
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                      A
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-gray-900 text-xs sm:text-sm truncate">{post.auteur}</p>
-                      <p className="text-gray-500 text-[10px] sm:text-xs truncate">{post.role}</p>
-                    </div>
-                  </div>
-                </div>
-                {/* Temps — toujours à droite */}
-                <span className="text-gray-400 text-xs flex-shrink-0">{post.temps}</span>
-              </div>
-
-              {/* Contenu */}
-              <p className="text-gray-800 text-xs sm:text-sm leading-relaxed whitespace-pre-line">
-                {post.contenu}
-              </p>
-
-              {/* Actions */}
-              <div className="flex gap-2 flex-wrap">
-                <button className="flex items-center gap-1.5 bg-blue-50 text-blue-600 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl hover:bg-blue-100 transition">
-                  {post.likes} J'aime
-                </button>
-                <button className="bg-gray-100 text-gray-600 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl hover:bg-gray-200 transition">
-                  Sauvegarder
-                </button>
-                <button className="bg-gray-100 text-gray-600 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl hover:bg-gray-200 transition">
-                  Signaler
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* ── RÉPONDRE ── */}
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 flex flex-col gap-3">
-          <h3 className="font-extrabold text-gray-900 text-sm sm:text-base">Repondre</h3>
-          <textarea
-            value={reponse}
-            onChange={(e) => setReponse(e.target.value)}
-            placeholder="partager votre experience"
-            rows={3}
-            className="w-full bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-300 transition resize-none"
-          />
-          {/* Boutons — fichier à gauche, publier à droite */}
-          <div className="flex items-center justify-between gap-3">
-            <button className="bg-gray-100 text-gray-600 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-gray-200 transition">
-              fichier
-            </button>
-            <button className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm px-6 py-2.5 rounded-xl transition">
-              publier
-            </button>
+        {/* Liste des Posts */}
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-16 gap-3">
+            <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <p className="text-slate-400 font-bold text-xs">Chargement du flux de discussion...</p>
           </div>
-        </div>
-
+        ) : error ? (
+          <div className="text-center py-12 bg-white border border-slate-100 rounded-3xl p-6">
+            <p className="text-rose-500 font-bold text-sm">⚠️ {error}</p>
+            <p className="text-slate-400 text-xs mt-1">Une erreur est survenue lors de la récupération des messages.</p>
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="text-center py-16 bg-white border border-slate-100 rounded-3xl p-8 flex flex-col items-center gap-3">
+            <div className="w-14 h-14 rounded-full bg-slate-50 flex items-center justify-center text-xl text-slate-400">📝</div>
+            <h3 className="font-extrabold text-slate-800 text-base">Aucun message pour le moment</h3>
+            <p className="text-slate-500 text-xs max-w-xs">Soyez le premier à lancer une discussion sur ce thème !</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} onUpdate={fetchPosts} />
+            ))}
+          </div>
+        )}
       </div>
     </UserLayout>
   )

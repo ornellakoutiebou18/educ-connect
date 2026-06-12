@@ -1,7 +1,11 @@
+// ── src/pages/user/ChatPage.jsx ──────────────────────────────────────────────
 import { useEffect, useState, useRef } from 'react'
 import UserLayout from '../../layouts/UserLayout'
 import { useAuthStore } from '../../store/authStore'
 import { Link } from 'react-router-dom'
+import ConversationList from '../../components/chat/ConversationList'
+import MessageBubble from '../../components/chat/MessageBubble'
+import ChatInput from '../../components/chat/ChatInput'
 
 export default function ChatPage() {
   const {
@@ -17,7 +21,6 @@ export default function ChatPage() {
   } = useAuthStore()
 
   const [searchQuery, setSearchQuery] = useState('')
-  const [inputText, setInputText] = useState('')
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [mobileView, setMobileView] = useState('list') // 'list' or 'chat'
   
@@ -49,9 +52,10 @@ export default function ChatPage() {
   });
 
   // Filter contacts by sidebar search query
-  const filteredContacts = chatContacts.filter((contact) =>
-    contact.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredContacts = chatContacts.filter((contact) => {
+    const fullName = `${contact.prenom} ${contact.nom}`
+    return fullName.toLowerCase().includes(searchQuery.toLowerCase())
+  });
 
   // Find the selected active contact object
   const activeContact = users.find((u) => u.id === activeContactId);
@@ -63,20 +67,12 @@ export default function ChatPage() {
   };
 
   // Handle sending a message
-  const handleSendMessage = (e) => {
-    e.preventDefault();
-    if (!inputText.trim()) return;
-
-    sendMessage(inputText.trim());
-    setInputText('');
+  const handleSendMessage = (text) => {
+    sendMessage(text);
   };
 
   // Helper to format messages preview
   const getContactLastMessage = (contactId) => {
-    const thread = messages.length > 0 && activeContactId === contactId
-      ? messages 
-      : []; // Fallback if not active thread, but we can query localStorage in simple way
-    
     // Read from localStorage to retrieve correct preview even if not selected
     const allMsgs = JSON.parse(localStorage.getItem('edu_messages') || '[]');
     const contactMsgs = allMsgs.filter(
@@ -90,7 +86,7 @@ export default function ChatPage() {
 
   return (
     <UserLayout>
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs h-[calc(100vh-140px)] min-h-[500px] flex overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm h-[calc(100vh-140px)] min-h-[500px] flex overflow-hidden">
         
         {/* ── COLUMN 1: SIDEBAR ACTIVE DISCUSSIONS (Hidden on mobile when chat is active) ── */}
         <aside className={`w-full md:w-[320px] lg:w-[350px] border-r border-slate-100 flex flex-col flex-shrink-0 ${
@@ -98,7 +94,7 @@ export default function ChatPage() {
         }`}>
           {/* Header search */}
           <div className="p-4 border-b border-slate-100">
-            <h1 className="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+            <h1 className="text-lg font-black text-slate-800 mb-3 flex items-center gap-2">
               💬 Discussions
             </h1>
             <div className="relative">
@@ -114,66 +110,13 @@ export default function ChatPage() {
           </div>
 
           {/* Conversations list */}
-          <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-1.5 scrollbar-thin">
-            {filteredContacts.length === 0 ? (
-              <div className="flex flex-col items-center justify-center text-center py-12 px-4 gap-3">
-                <span className="text-2xl">📪</span>
-                <div>
-                  <p className="text-slate-700 font-bold text-xs">Aucune discussion active</p>
-                  <p className="text-slate-400 text-[10px] mt-1 max-w-[200px] leading-relaxed">
-                    Les discussions s'ouvrent dès que vous acceptez une invitation de contact.
-                  </p>
-                </div>
-                <Link
-                  to="/invitations"
-                  className="mt-2 text-xs bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold px-3 py-1.5 rounded-lg transition"
-                >
-                  Voir les invitations
-                </Link>
-              </div>
-            ) : (
-              filteredContacts.map((contact) => {
-                const isActive = activeContactId === contact.id;
-                const lastMsg = getContactLastMessage(contact.id);
-                
-                return (
-                  <button
-                    key={contact.id}
-                    onClick={() => handleSelectContact(contact.id)}
-                    className={`w-full flex items-start gap-3 p-3 rounded-2xl transition duration-150 text-left ${
-                      isActive 
-                        ? 'bg-blue-50/70 border border-blue-100/50' 
-                        : 'hover:bg-slate-50 border border-transparent'
-                    }`}
-                  >
-                    {/* Avatar */}
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm flex-shrink-0">
-                      {contact.avatar}
-                    </div>
-
-                    {/* Content Preview */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-bold text-slate-800 text-xs sm:text-sm truncate">
-                          {contact.name}
-                        </p>
-                        {lastMsg.timestamp && (
-                          <span className="text-[10px] text-slate-400 font-medium">
-                            {lastMsg.timestamp}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-blue-500 text-[10px] font-semibold truncate mt-0.5 uppercase tracking-wide">
-                        {contact.role}
-                      </p>
-                      <p className="text-slate-400 text-[11px] sm:text-xs truncate mt-1 leading-none">
-                        {lastMsg.content}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
-            )}
+          <div className="flex-1 overflow-y-auto p-2 scrollbar-thin">
+            <ConversationList
+              contacts={filteredContacts}
+              activeContactId={activeContactId}
+              onSelectContact={handleSelectContact}
+              getLastMessage={getContactLastMessage}
+            />
           </div>
         </aside>
 
@@ -189,7 +132,7 @@ export default function ChatPage() {
                   {/* Back button (Mobile only) */}
                   <button
                     onClick={() => setMobileView('list')}
-                    className="md:hidden p-2 -ml-2 rounded-lg text-slate-500 hover:bg-slate-100"
+                    className="md:hidden p-2 -ml-2 rounded-lg text-slate-500 hover:bg-slate-100 text-xs"
                     aria-label="Retour aux discussions"
                   >
                     ◀
@@ -200,7 +143,7 @@ export default function ChatPage() {
                   </div>
                   <div className="min-w-0">
                     <h2 className="font-extrabold text-slate-800 text-sm sm:text-base leading-tight truncate">
-                      {activeContact.name}
+                      {activeContact.prenom} {activeContact.nom}
                     </h2>
                     <p className="text-emerald-600 text-[10px] font-bold mt-0.5 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" />
@@ -229,90 +172,18 @@ export default function ChatPage() {
                   </span>
                 </div>
 
-                {messages.map((msg) => {
-                  const isMe = msg.senderId === currentUserId;
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex flex-col gap-1 max-w-[80%] md:max-w-[70%] ${
-                        isMe ? 'self-end items-end' : 'self-start items-start'
-                      }`}
-                    >
-                      {/* Bubble content */}
-                      <div className={`p-3.5 rounded-2xl text-xs sm:text-sm shadow-3xs leading-relaxed ${
-                        isMe 
-                          ? 'bg-blue-600 text-white rounded-br-none' 
-                          : 'bg-white text-slate-700 border border-slate-100 rounded-bl-none'
-                      }`}>
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
-                      </div>
-                      
-                      {/* Meta information */}
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-400 px-1">
-                        <span>{msg.timestamp}</span>
-                        {isMe && (
-                          <span 
-                            title={msg.status === 'read' ? 'Lu par le destinataire' : 'Envoyé'} 
-                            className="font-bold cursor-help"
-                          >
-                            {msg.status === 'read' ? '✓✓' : '✓'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                {messages.map((msg) => (
+                  <MessageBubble
+                    key={msg.id}
+                    msg={msg}
+                    isMe={msg.senderId === currentUserId}
+                  />
+                ))}
                 <div ref={messagesEndRef} />
               </div>
 
               {/* Input box */}
-              <form 
-                onSubmit={handleSendMessage}
-                className="bg-white border-t border-slate-100 p-3 flex gap-2 items-center flex-shrink-0 z-10"
-              >
-                {/* Paperclip attachment button */}
-                <button
-                  type="button"
-                  className="w-9 h-9 rounded-xl border border-slate-200/80 hover:bg-slate-50 flex items-center justify-center text-slate-400 hover:text-slate-600 transition flex-shrink-0"
-                  aria-label="Ajouter une pièce jointe"
-                  onClick={() => alert("Simulateur d'upload : Sélectionnez un fichier (Images, PDF)")}
-                >
-                  📎
-                </button>
-
-                {/* Input Text */}
-                <input
-                  type="text"
-                  placeholder="Écrivez votre message..."
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-400/10 transition"
-                />
-
-                {/* Emojis selector */}
-                <button
-                  type="button"
-                  className="w-9 h-9 rounded-xl border border-slate-200/80 hover:bg-slate-50 flex items-center justify-center text-slate-400 hover:text-slate-600 transition flex-shrink-0"
-                  aria-label="Ajouter un émoji"
-                  onClick={() => setInputText(prev => prev + " 😊")}
-                >
-                  😊
-                </button>
-
-                {/* Send Button */}
-                <button
-                  type="submit"
-                  disabled={!inputText.trim()}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-white transition flex-shrink-0 font-bold ${
-                    inputText.trim() 
-                      ? 'bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/10' 
-                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                  }`}
-                  aria-label="Envoyer le message"
-                >
-                  ➔
-                </button>
-              </form>
+              <ChatInput onSendMessage={handleSendMessage} />
             </>
           ) : (
             // Empty State
@@ -327,7 +198,7 @@ export default function ChatPage() {
                 </p>
               </div>
               <Link
-                to="/invitations"
+                to="/chat/invitations"
                 className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm px-6 py-2.5 rounded-xl transition shadow-md shadow-blue-500/10"
               >
                 Gérer mes invitations
@@ -354,14 +225,14 @@ export default function ChatPage() {
             {/* Profile body scroll */}
             <div className="flex-1 overflow-y-auto p-5 flex flex-col items-center text-center gap-5 scrollbar-thin">
               {/* Profile image big avatar */}
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-2xl shadow-md border-4 border-slate-50">
-                {activeContact.avatar}
+              <div className={`w-20 h-20 rounded-2xl bg-gradient-to-br ${activeContact.avatarColor || 'from-blue-600 to-indigo-600'} flex items-center justify-center text-white font-bold text-2xl shadow-md border-4 border-slate-50`}>
+                {activeContact.avatar || activeContact.prenom.charAt(0)}
               </div>
 
               {/* Name and role */}
               <div>
                 <h4 className="font-extrabold text-slate-800 text-base leading-tight">
-                  {activeContact.name}
+                  {activeContact.prenom} {activeContact.nom}
                 </h4>
                 <p className="text-blue-500 text-xs font-semibold mt-1 tracking-wide uppercase">
                   {activeContact.role}
@@ -424,7 +295,7 @@ export default function ChatPage() {
                   Fermer la discussion
                 </button>
                 <button 
-                  onClick={() => alert(`Signalement envoyé pour ${activeContact.name}`)}
+                  onClick={() => alert(`Signalement envoyé pour ${activeContact.prenom} ${activeContact.nom}`)}
                   className="w-full border border-rose-200 text-rose-600 font-bold text-xs py-2.5 rounded-xl hover:bg-rose-50 transition cursor-pointer"
                 >
                   Signaler ce profil

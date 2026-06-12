@@ -1,3 +1,16 @@
+// ── src/services/api.js ───────────────────────────────────────────────────────
+// Point d'entrée unique pour toutes les APIs
+// Bascule automatiquement entre mock (localStorage) et réel (Django REST)
+
+import { USE_MOCK_API, API_BASE_URL, API_TIMEOUT } from '../config/api'
+import {
+  authMockApi,
+  schoolsMockApi,
+  communityMockApi,
+  eventsMockApi,
+  notificationsMockApi,
+  profileMockApi,
+} from './mockApi'
 import { mockUsers, initialInvitations, initialMessages } from '../data/mockChat';
 
 // Helper to initialize local storage with mock data
@@ -170,3 +183,11 @@ export const chatApi = {
     return newMsg;
   }
 };
+
+// ── Exports des APIs unifiées (mock ou réel selon USE_MOCK_API) ───────────────
+export const authApi       = USE_MOCK_API ? authMockApi        : { /* TODO: Axios real */ }
+export const schoolsApi    = USE_MOCK_API ? schoolsMockApi     : { /* TODO: Axios real */ }
+export const communityApi  = USE_MOCK_API ? communityMockApi   : { /* TODO: Axios real */ }
+export const eventsApi     = USE_MOCK_API ? eventsMockApi      : { /* TODO: Axios real */ }
+export const notifApi      = USE_MOCK_API ? notificationsMockApi : { /* TODO: Axios real */ }
+export const profileApi    = USE_MOCK_API ? profileMockApi     : { /* TODO: Axios real */ }

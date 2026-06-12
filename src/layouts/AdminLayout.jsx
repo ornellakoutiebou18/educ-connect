@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../assets/logo.png'
+import { useAuthStore } from '../store/authStore'
+import { useAuth } from '../hooks/useAuth'
 
 const navItems = [
   { emoji: '📊', label: 'Tableau de bord',  to: '/admin'            },
   { emoji: '👥', label: 'Utilisateurs',      to: '/admin/users'      },
-  { emoji: '🏫', label: 'School Pub',         to: '/admin/schools'    },
   { emoji: '🎉', label: 'Événements',         to: '/admin/events'     },
   { emoji: '🛡️', label: 'Modération',        to: '/admin/moderation' },
   { emoji: '📈', label: 'Statistiques',       to: '/admin/statistics' },
@@ -14,6 +15,14 @@ const navItems = [
 export default function AdminLayout({ children }) {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const logout = useAuthStore(s => s.logout)
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex overflow-x-hidden relative font-sans">
@@ -74,19 +83,44 @@ export default function AdminLayout({ children }) {
               </Link>
             )
           })}
+
+          {/* Séparateur */}
+          <div className="my-2 border-t border-white/5" />
+
+          {/* Retour à l'accueil */}
+          <Link
+            to="/dashboard"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 border border-transparent transition duration-150"
+          >
+            <span className="text-base w-5 flex items-center justify-center">🏠</span>
+            <span>Retour à l'accueil</span>
+          </Link>
+
+          {/* Déconnexion */}
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-white hover:bg-rose-500/10 border border-transparent transition duration-150 w-full text-left"
+          >
+            <span className="text-base w-5 flex items-center justify-center">🚪</span>
+            <span>Se déconnecter</span>
+          </button>
         </nav>
 
-        {/* Bottom admin card */}
+        {/* Bottom admin card — données réelles */}
         <div className="p-4 border-t border-white/5 bg-[#050810] flex items-center gap-3 flex-shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-600 to-red-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
-            AD
+          <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${user?.avatarColor || 'from-rose-600 to-red-600'} flex items-center justify-center text-white font-bold text-sm shadow-md`}>
+            {user?.avatar || 'AD'}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-white text-sm font-semibold truncate">Super Admin</p>
+            <p className="text-white text-sm font-semibold truncate">
+              {user ? `${user.prenom} ${user.nom}` : 'Super Admin'}
+            </p>
             <p className="text-rose-400 text-xs font-medium">Administrateur</p>
           </div>
         </div>
       </aside>
+
 
       {/* ── MAIN CONTENT ── */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
@@ -134,10 +168,14 @@ export default function AdminLayout({ children }) {
             <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white" />
           </button>
 
-          {/* Avatar */}
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-600 to-red-600 flex items-center justify-center text-white font-bold text-sm shadow-md cursor-pointer hover:ring-2 hover:ring-rose-300 transition">
-            AD
-          </div>
+          {/* Avatar cliquable pour retour à l'accueil */}
+          <Link
+            to="/dashboard"
+            title="Retour à l'accueil"
+            className={`w-9 h-9 rounded-xl bg-gradient-to-tr ${user?.avatarColor || 'from-rose-600 to-red-600'} flex items-center justify-center text-white font-bold text-sm shadow-md cursor-pointer hover:ring-2 hover:ring-rose-300 transition`}
+          >
+            {user?.avatar || 'AD'}
+          </Link>
         </header>
 
         {/* Page content */}

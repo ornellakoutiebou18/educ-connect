@@ -1,29 +1,51 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useAuthStore } from '../store/authStore'
+import { useAuth } from '../hooks/useAuth'
 import logo from '../assets/logo.png'
 import iconSchool from '../assets/icon-school.png'
 import iconEtudiant from '../assets/icon-etudiant.png'
 
-const navGroups = [
-  {
-    section: 'ESPACE BACHELIER',
-    items: [
-      { icon: iconSchool, label: 'School Pub', to: '/school-pub' },
-      { icon: iconEtudiant, label: 'Communauter Bacheliers', to: '/community' },
-      { emoji: '🎉', label: 'événements', to: '/events' },
-    ],
-  },
-  {
-    section: 'SOCIAL',
-    items: [
-      { emoji: '💬', label: 'Chat Privé', to: '/chat' },
-      { emoji: '✉️', label: 'invitation', to: '/invitations' },
-    ],
-  },
-]
-
 export default function Sidebar({ isOpen, onClose }) {
   const { pathname } = useLocation()
+  const { user, isAdmin, isEtudiant, isBachelier } = useAuth()
+
+  const roleLabel = isBachelier ? 'Bachelier' : isEtudiant ? 'Étudiant' : isAdmin ? 'Admin' : ''
+  const roleColor = isBachelier ? 'text-blue-400' : isEtudiant ? 'text-emerald-400' : 'text-rose-400'
+
+  // Navigation dynamique selon le rôle
+  const navGroups = [
+    {
+      section: 'EXPLORER',
+      items: [
+        { icon: iconSchool, label: 'School Pub', to: '/school-pub' },
+        { emoji: '🎉', label: 'Événements', to: '/events' },
+      ],
+    },
+    {
+      section: 'COMMUNAUTÉS',
+      items: [
+        ...(isBachelier || isEtudiant ? [{ icon: iconEtudiant, label: 'Bacheliers', to: '/community/bacheliers' }] : []),
+        ...(isEtudiant ? [{ emoji: '📚', label: 'Étudiants', to: '/community/etudiants' }] : []),
+        ...(!isBachelier && !isEtudiant ? [{ icon: iconEtudiant, label: 'Communauté', to: '/community/bacheliers' }] : []),
+      ],
+    },
+    {
+      section: 'MESSAGERIE',
+      items: [
+        { emoji: '💬', label: 'Chat Privé', to: '/chat' },
+        { emoji: '✉️', label: 'Invitations', to: '/chat/invitations' },
+      ],
+    },
+    ...(isAdmin ? [{
+      section: 'ADMINISTRATION',
+      items: [
+        { emoji: '🛡️', label: 'Dashboard Admin', to: '/admin' },
+        { emoji: '👥', label: 'Utilisateurs', to: '/admin/users' },
+        { emoji: '🏫', label: 'Établissements', to: '/admin/schools' },
+      ],
+    }] : []),
+  ]
 
   // Handle Escape key to close the sidebar
   useEffect(() => {
@@ -190,17 +212,24 @@ export default function Sidebar({ isOpen, onClose }) {
         </nav>
 
         {/* User Card - Bottom Section */}
-        <div className="p-4 border-t border-white/5 bg-[#050810] flex items-center gap-3 flex-shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
-            A
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-white text-sm font-semibold truncate leading-none mb-1">
-              SIMPORE Alima
-            </p>
-            <p className="text-blue-400 text-xs font-medium">Bachelier</p>
-          </div>
-        </div>
+        {user && (
+          <Link
+            to="/profile"
+            onClick={onClose}
+            className="p-4 border-t border-white/5 bg-[#050810] flex items-center gap-3 flex-shrink-0 hover:bg-white/5 transition-colors group"
+          >
+            <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${user.avatarColor || 'from-blue-600 to-indigo-600'} flex items-center justify-center text-white font-bold text-sm shadow-md group-hover:ring-2 group-hover:ring-blue-400/40 transition`}>
+              {user.avatar || (user.prenom ? user.prenom.charAt(0).toUpperCase() : '?')}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-white text-sm font-semibold truncate leading-none mb-1">
+                {user.prenom} {user.nom}
+              </p>
+              <p className={`${roleColor} text-xs font-medium`}>{roleLabel}</p>
+            </div>
+            <span className="text-slate-500 text-xs group-hover:text-slate-300 transition flex-shrink-0">→</span>
+          </Link>
+        )}
       </aside>
     </>
   )
