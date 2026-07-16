@@ -15,3 +15,5 @@ class EventSerializer(serializers.ModelSerializer):
 
     def get_nombre_participants(self, obj):
         return obj.participants.count()
+    
+

@@ -1,6 +1,21 @@
+<<<<<<< HEAD
 venv/
 __pycache__/
 *.pyc
 .env
 .DS_Store
 node_modules/
+=======
+﻿node_modules/
+dist/
+.cache/
+.parcel-cache/
+*.tsbuildinfo
+vite.config.ts.timestamp-*
+.env
+.env.local
+.DS_Store
+Thumbs.db
+coverage/
+.nyc_output/
+>>>>>>> 2d069ba80ed2b75a11ec9d05eb17e6add8e6319d
