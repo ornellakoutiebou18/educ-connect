@@ -1,21 +1,29 @@
-<<<<<<< HEAD
+# Python
 venv/
+.venv/
 __pycache__/
 *.pyc
-.env
-.DS_Store
+*.pyo
+*.pyd
+
+# Node
 node_modules/
-=======
-﻿node_modules/
 dist/
-.cache/
-.parcel-cache/
-*.tsbuildinfo
-vite.config.ts.timestamp-*
 .env
-.env.local
+
+# IDE
+.vscode/
+.idea/
+.cursor/
+.codebuddy/
+
+# OS
 .DS_Store
 Thumbs.db
+
+# Test / Coverage
 coverage/
 .nyc_output/
->>>>>>> 2d069ba80ed2b75a11ec9d05eb17e6add8e6319d
+
+# SQLite dev db
+*.sqlite3
