@@ -27,3 +27,4 @@ coverage/
 
 # SQLite dev db
 *.sqlite3
+.codebuddy

@@ -1,7 +1,7 @@
 // ── Configuration de l'API EduConnect ────────────────────────────────────────
 // Mettre USE_MOCK_API = false pour passer en mode réel (backend Django)
 
-export const USE_MOCK_API = true
+export const USE_MOCK_API = false
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
 
