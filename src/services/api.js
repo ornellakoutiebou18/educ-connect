@@ -11,6 +11,13 @@ import {
   notificationsMockApi,
   profileMockApi,
 } from './mockApi'
+import {
+  authRealApi,
+  schoolsRealApi,
+  communityRealApi,
+  eventsRealApi,
+  chatRealApi,
+} from './realApi'
 import { mockUsers, initialInvitations, initialMessages } from '../data/mockChat';
 
 // Helper to initialize local storage with mock data
@@ -29,7 +36,7 @@ const initLocalStorage = () => {
 initLocalStorage();
 
 // Simple mock API wrappers mimicking actual server requests
-export const chatApi = {
+const chatMockApi = {
   // Fetch all users
   getUsers: async () => {
     initLocalStorage();
@@ -185,9 +192,10 @@ export const chatApi = {
 };
 
 // ── Exports des APIs unifiées (mock ou réel selon USE_MOCK_API) ───────────────
-export const authApi       = USE_MOCK_API ? authMockApi        : { /* TODO: Axios real */ }
-export const schoolsApi    = USE_MOCK_API ? schoolsMockApi     : { /* TODO: Axios real */ }
-export const communityApi  = USE_MOCK_API ? communityMockApi   : { /* TODO: Axios real */ }
-export const eventsApi     = USE_MOCK_API ? eventsMockApi      : { /* TODO: Axios real */ }
+export const authApi       = USE_MOCK_API ? authMockApi        : authRealApi
+export const schoolsApi    = USE_MOCK_API ? schoolsMockApi     : schoolsRealApi
+export const communityApi  = USE_MOCK_API ? communityMockApi   : communityRealApi
+export const eventsApi     = USE_MOCK_API ? eventsMockApi      : eventsRealApi
+export const chatApi       = USE_MOCK_API ? chatMockApi        : chatRealApi
 export const notifApi      = USE_MOCK_API ? notificationsMockApi : { /* TODO: Axios real */ }
 export const profileApi    = USE_MOCK_API ? profileMockApi     : { /* TODO: Axios real */ }

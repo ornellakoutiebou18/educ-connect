@@ -16,15 +16,32 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
 from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
 from apps.events.views import EventViewSet
 
-# Créer le routeur pour les endpoints API
 router = DefaultRouter()
 router.register(r'events', EventViewSet, basename='event')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    
+    # JWT Auth
+    path('api/auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    
+    # Apps URLs
+    path('api/', include('apps.users.urls')),
+    path('api/', include('apps.community.urls')),
+    path('api/', include('apps.chat.urls')),
+    path('api/', include('apps.school_pub.urls')),
+    
+    # Events router (legacy)
     path('api/', include(router.urls)),
-    # path('api/auth/', include('rest_framework_simplejwt.urls')),  # Commenté pour maintenant
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
