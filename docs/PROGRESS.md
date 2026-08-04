@@ -116,6 +116,81 @@ Rendu : mémoire initialisée, inventaire complet, env OK.
 ---
 
 ### Phase 1 — Audit QA (À VENIR)
+### Phase 1 — Audit QA (TERMINÉ)
+
+#### 1. Smoke test API backend (Django test client, base non polluée via rollback)
+
+| Endpoint | Bearer (React) | Session (force_login) | Diagnostic |
+|---|---|---|---|
+| `POST /api/auth/register/` | 201 OK | — | OK (renvoie token+refresh) |
+| `POST /api/auth/login/` | 200 OK | — | OK (renvoie token+refresh) |
+| `GET /api/auth/me/` | **403** | 200 OK | **B1 — JWT non configuré globalement** |
+| `GET /api/users/` | 403 | 200 OK | B1 |
+| `GET /api/schools/` | — | 200 OK | OK |
+| `GET /api/posts/` | 403 | 200 OK (vide) | B1 |
+| `GET /api/events/` | 403 | 200 OK | B1 |
+| `GET /api/chat/invitations/` | 403 | 200 OK (vide) | B1 |
+| `GET /api/chat/conversations/` | 403 | 200 OK (vide) | B1 |
+| `GET /api/notifications/` | — | **404** | **B4 — endpoint inexistant** |
+| `POST /api/events/1/participate/` (front) | — | **404** | **B2 — mismatch (back = participe r)** |
+| `POST /api/events/1/participer/` (back) | crash 500 (anonyme) | 200 OK | **B5 — permission AllowAny puis 500** |
+| `GET /api/events/1/comments/` (front) | — | **404** | **B3 — action comments absente** |
+
+#### 2. Audit page par page (frontend)
+
+| Page | API appelée | État réel | Anomalie |
+|---|---|---|---|
+| LandingPage | aucune | OK | page statique |
+| LoginPage | authStore.login/loginWithCredentials | partiel | login OK, mais appels protégés ultérieurs 403 (B1) |
+| ForgotPasswordPage | authApi.forgotPassword | cassé | pas de route backend forgot-password (B10) |
+| Step1Role | store registrationData | OK | — |
+| Step2Informations | store | OK | — |
+| Step3Verification | store | partiel | vérification non branchée backend (A4) |
+| Step4Confirmation | aucune | OK | — |
+| DashboardPage | aucune via store | à vérifier | peu de dynamique |
+| SchoolPubPage | schoolsApi.getSchools | runtime KO | 403 (B1) |
+| SchoolPubDetailPage | schoolsApi.getSchoolById | runtime KO | 403 (B1) |
+| CommunityPage | communityApi.getPosts | runtime KO | 403 (B1) |
+| EventsPage | eventsApi.getEvents | runtime KO | 403 (B1) |
+| EventDetailPage | eventsApi + participate + comments | cassé | 403 (B1) + 404 participate (B2) + 404 comments (B3) |
+| ChatPage | chatApi (via store) | runtime KO | 403 (B1) ; WS non branché (B7) |
+| InvitationsPage | chatApi (via store) | runtime KO | 403 (B1) |
+| ProfilePage | profileApi + notifApi | **CRASH** | objets vides -> TypeError (F1/F2) |
+| ProfileEditPage | profileApi | **CRASH** | profileApi vide (F2) |
+| NotificationsPage | notifApi | **CRASH** | notifApi vide (F1) |
+| AdminDashboard..Statistics (6) | mockAdmin | mock | pas d'API réelle (A1) |
+
+#### 3. Bilan consolidé des anomalies (indexées pour Phases 2-4)
+
+CRITIQUE (bloque toute l'app réelle connectée) :
+- B1 : `REST_FRAMEWORK` sans `DEFAULT_AUTHENTICATION_CLASSES` (JWTAuthentication) → tous les endpoints protégés renvoient 403 en Bearer.
+
+Backend (Phase 2) :
+- B2 : route events mismatch front `/participate/` ↔ back `/participer/`.
+- B3 : action events `comments` absente côté back.
+- B4 : `notifications` aucune app/endpoint (404).
+- B5 : `EventViewSet.participer` en `AllowAny` (permission_classes du @action ignoré) → 500 si anonyme.
+- B6 : logout JWT blacklist : `token_blacklist` absent.
+- B7 : `channels` non configuré (INSTALLED_APPS / ASGI_APPLICATION / CHANNEL_LAYERS / routage /ws).
+- B8 : `requirements.txt` manquant.
+- B9 : `asgi.py`/`wsgi.py` mauvais `DJANGO_SETTINGS_MODULE`.
+- B10 : mot de passe oublié : pas de route.
+
+Frontend (Phase 3) :
+- F1 : `notifApi` réel = objet vide → NotificationsPage/ProfilePage CRASH.
+- F2 : `profileApi` réel = objet vide → ProfilePage/ProfileEditPage CRASH.
+- F3 : routes events `toggleParticipation`/`addComment` à réaligner (B2/B3).
+- F4 : gestion d'erreurs 401/403/404 silencieuse.
+- F5 : forgot-password appelle un endpoint inexistant.
+- F6 : doublon `educ-connect/` à supprimer.
+
+Arbitrage fonctionnel (Phase 4) :
+- A1 : section Admin (6 pages) 100% mock → brancher API réelle ou non.
+- A2 : Notifications : feature complète ou retrait temporaire.
+- A3 : Chat temps réel : WS (channels) vs HTTP polling vs retrait temporaire.
+- A4 : étape vérification (Step3) : workflow réel backend ou bouchon.
+
+Rendu Phase 1 : smoke test backend + audit 24 routes/21 composants + anomalies indexées (B1-B10, F1-F6, A1-A4). Le bug critique B1 empêche l'app de fonctionner en mode réel connecté.
 ### Phase 2 — Corrections backend (À VENIR)
 ### Phase 3 — Corrections frontend (À VENIR)
 ### Phase 4 — Arbitrage fonctionnel (À VENIR)
