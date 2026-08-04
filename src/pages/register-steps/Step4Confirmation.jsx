@@ -1,6 +1,7 @@
-﻿import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import iconEtudiant from '../../assets/icon-etudiant.png'
+import { useAuthStore } from '../../store/authStore'
 
 /* ─────────────────────────────────────────
    DONNÉES
@@ -17,6 +18,9 @@ const steps = [
 ───────────────────────────────────────── */
 function Step4Confirmation() {
   const navigate = useNavigate()
+  const { currentUser } = useAuthStore()
+  const roleName = currentUser?.role === 'bachelier' ? 'Bachelier' : 'Etudiant'
+  const email = currentUser?.email || 'votre email'
 
   return (
     /*
@@ -188,7 +192,7 @@ function Step4Confirmation() {
                   className="w-5 h-5 sm:w-6 sm:h-6 object-contain flex-shrink-0"
                 />
                 <span className="text-gray-800 font-bold text-xs sm:text-sm">
-                  Etudiant
+                  {roleName}
                 </span>
               </div>
             </div>
@@ -203,7 +207,7 @@ function Step4Confirmation() {
               </span>
               {/* Email TOUJOURS aligné à droite, tronqué si trop long */}
               <span className="text-gray-500 text-xs sm:text-sm truncate ml-4 max-w-[160px] sm:max-w-xs text-right">
-                simpore302@gmail.com
+                {email}
               </span>
             </div>
           </div>

@@ -14,6 +14,10 @@ export const useAuthStore = create((set, get) => ({
   authLoading:     false,
   authError:       null,
 
+  // ── Registration State ──
+  registrationData: {},
+  setRegistrationData: (data) => set((state) => ({ registrationData: { ...state.registrationData, ...data } })),
+
   // ── Chat State (héritage) ──
   users:          [],
   invitations:    [],
@@ -87,7 +91,11 @@ export const useAuthStore = create((set, get) => ({
     set({ authLoading: true, authError: null });
     try {
       const result = await authApi.register(data);
-      set({ authLoading: false });
+      set({ 
+        authLoading: false, 
+        isAuthenticated: true, 
+        currentUser: result.user 
+      });
       return result;
     } catch (err) {
       set({ authError: err.message, authLoading: false });

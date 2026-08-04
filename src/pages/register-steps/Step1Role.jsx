@@ -1,8 +1,9 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import iconBachelier from '../../assets/icon-bachelier.png'
 import iconEtudiant from '../../assets/icon-etudiant.png'
 import iconSchool from '../../assets/icon-school.png'
+import { useAuthStore } from '../../store/authStore'
 
 /* ─────────────────────────────────────────
    DONNÉES
@@ -38,6 +39,7 @@ const steps = [
 function Step1Role() {
   const [selectedRole, setSelectedRole] = useState('bachelier')
   const navigate = useNavigate()
+  const setRegistrationData = useAuthStore(s => s.setRegistrationData)
   const currentRole = roles.find((r) => r.id === selectedRole)
 
   return (
@@ -222,7 +224,10 @@ function Step1Role() {
 
         {/* Bouton Continuer — pleine largeur, aligné en bas du contenu */}
         <button
-          onClick={() => navigate('/register/informations')}
+          onClick={() => {
+            setRegistrationData({ role: selectedRole })
+            navigate('/register/informations')
+          }}
           className="
             w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800
             text-white font-semibold rounded-xl transition-colors duration-200

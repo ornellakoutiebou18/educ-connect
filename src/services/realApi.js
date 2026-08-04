@@ -69,6 +69,10 @@ export const authRealApi = {
   },
   register: async (data) => {
     const res = await apiClient.post(ENDPOINTS.REGISTER, data);
+    if (res.data.token) {
+      localStorage.setItem('edu_auth_token', res.data.token);
+      localStorage.setItem('edu_refresh_token', res.data.refresh);
+    }
     return res.data;
   },
 };

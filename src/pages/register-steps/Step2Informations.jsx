@@ -1,6 +1,7 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
+import { useAuthStore } from '../../store/authStore'
 
 /* ─────────────────────────────────────────
    DONNÉES
@@ -23,10 +24,16 @@ const etablissements = [
 ───────────────────────────────────────── */
 function Step2Informations() {
   const navigate = useNavigate()
+  const { registrationData, setRegistrationData } = useAuthStore()
+  
   const [form, setForm] = useState({
-    prenom: '', nom: '', email: '',
-    password: '', confirmPassword: '',
-    etablissement: '', acceptTerms: false,
+    prenom: registrationData.prenom || '', 
+    nom: registrationData.nom || '', 
+    email: registrationData.email || '',
+    password: registrationData.password || '', 
+    confirmPassword: registrationData.password2 || '',
+    etablissement: registrationData.institution || '', 
+    acceptTerms: false,
   })
 
   const handleChange = (e) => {
@@ -306,7 +313,18 @@ function Step2Informations() {
             « Retour
           </Link>
           <button
-            onClick={() => navigate('/register/verification')}
+            onClick={() => {
+              setRegistrationData({
+                prenom: form.prenom,
+                nom: form.nom,
+                email: form.email,
+                username: form.email,
+                password: form.password,
+                password2: form.confirmPassword,
+                institution: form.etablissement,
+              })
+              navigate('/register/verification')
+            }}
             disabled={!form.acceptTerms}
             className={`
               flex-1 sm:flex-none sm:w-48 md:w-60 lg:w-64

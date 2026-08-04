@@ -65,16 +65,8 @@ function App() {
         </ProtectedRoute>
       } />
 
-      <Route path={ROUTES.SCHOOL_PUB} element={
-        <ProtectedRoute>
-          <SchoolPubPage />
-        </ProtectedRoute>
-      } />
-      <Route path="/school-pub/:id" element={
-        <ProtectedRoute>
-          <SchoolPubDetailPage />
-        </ProtectedRoute>
-      } />
+      <Route path={ROUTES.SCHOOL_PUB} element={<SchoolPubPage />} />
+      <Route path="/school-pub/:id" element={<SchoolPubDetailPage />} />
 
       <Route path={ROUTES.COMMUNITY_BACHELIERS} element={
         <ProtectedRoute requiredRole={[ROLES.BACHELIER, ROLES.ETUDIANT]}>

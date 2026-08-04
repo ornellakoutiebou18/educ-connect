@@ -1,6 +1,7 @@
-﻿import { useState, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
+import { useAuthStore } from '../../store/authStore'
 
 /* ─────────────────────────────────────────
    DONNÉES
@@ -17,8 +18,12 @@ const steps = [
 ───────────────────────────────────────── */
 function Step3Verification() {
   const navigate = useNavigate()
+  const { registrationData, register } = useAuthStore()
   const [code, setCode] = useState(['', '', '', '', '', ''])
   const [fichier, setFichier] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+  
   const inputsRef = useRef([])
   const fileRef   = useRef(null)
 
@@ -185,7 +190,7 @@ function Step3Verification() {
           </h2>
           <p className="text-gray-500 text-xs sm:text-sm text-center mb-4 md:mb-6">
             Un code a été envoyé à{' '}
-            <span className="text-blue-500 font-semibold">simpore302@gmail.com</span>
+            <span className="text-blue-500 font-semibold">{registrationData.email || 'votre email'}</span>
           </p>
 
           {/* Cases OTP — centrées, taille adaptative */}
@@ -269,17 +274,30 @@ function Step3Verification() {
             « Retour
           </Link>
           <button
-            onClick={() => navigate('/register/confirmation')}
-            className="
+            onClick={async () => {
+              setLoading(true)
+              setError(null)
+              try {
+                await register(registrationData)
+                navigate('/register/confirmation')
+              } catch (err) {
+                setError(err.message || "Erreur lors de l'inscription")
+              } finally {
+                setLoading(false)
+              }
+            }}
+            disabled={loading}
+            className={`
               flex-1 sm:flex-none sm:w-48 md:w-60 lg:w-64
-              bg-blue-600 hover:bg-blue-700 active:bg-blue-800
               text-white font-semibold rounded-xl transition
               py-2.5 sm:py-3 text-xs sm:text-sm
-            "
+              ${loading ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'}
+            `}
           >
-            Valider →
+            {loading ? 'Validation...' : 'Valider →'}
           </button>
         </div>
+        {error && <p className="text-red-500 text-center mt-2 text-sm">{error}</p>}
 
       </main>
     </div>
