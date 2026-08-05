@@ -12,6 +12,7 @@ auth_urlpatterns = [
     path('login/',    views.LoginView.as_view(),     name='auth-login'),
     path('logout/',   views.LogoutView.as_view(),    name='auth-logout'),
     path('me/',       views.MeView.as_view(),        name='auth-me'),
+    path('forgot-password/', views.ForgotPasswordView.as_view(), name='auth-forgot-password'),
 ]
 
 urlpatterns = [

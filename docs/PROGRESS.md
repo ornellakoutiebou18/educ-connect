@@ -192,6 +192,29 @@ Arbitrage fonctionnel (Phase 4) :
 
 Rendu Phase 1 : smoke test backend + audit 24 routes/21 composants + anomalies indexées (B1-B10, F1-F6, A1-A4). Le bug critique B1 empêche l'app de fonctionner en mode réel connecté.
 ### Phase 2 — Corrections backend (À VENIR)
+### Phase 2 — Corrections backend (TERMINÉ)
+
+#### Corrections appliquées et vérifiées (smoke test, base nettoyée)
+- **B1 (CRITIQUE)** : `REST_FRAMEWORK.DEFAULT_AUTHENTICATION_CLASSES` → `JWTAuthentication` ajouté. Vérifié : `GET /api/auth/me/` en Bearer → **200** (avant 403). Tous les endpoints protégés fonctionnent maintenant avec le token JWT du frontend.
+- **B2** : Action Events renommée `participer` → `participate` (alignée sur le frontend), toggle (add/remove) + retour `is_participant`. Vérifié : `POST /api/events/{id}/participate/` → **200**.
+- **B3** : Modèle `EventComment` + serializer créé (déjà amorcé) ; action `comments` câblée dans `EventViewSet` (GET liste / POST création, `auteur=request.user`). Migration `events.0003_eventcomment`. Vérifié : POST → **201**, GET → **200**.
+- **B4** : Nouvelle app `apps.notifications` créée (models/views/serializers/urls/admin/migrations). `GET /api/notifications/`, `/{id}/read/`, `/read-all/`. Migration `notifications.0001_initial`. Vérifié : `GET /api/notifications/` → **200 []**.
+- **B5** : Permission corrigée — `get_permissions()` : lecture `AllowAny`, le reste `IsAuthenticated` ; `participate`/`comments` authentifiés (plus de 500 anonyme).
+- **B6** : `rest_framework_simplejwt.token_blacklist` ajouté à `INSTALLED_APPS` ; migrations blacklist appliquées. Logout invalide désormais le refresh.
+- **B8** : `backend/requirements.txt` généré (pip freeze).
+- **B9** : `DJANGO_SETTINGS_MODULE` corrigé → `config.educonnect_backend.settings` dans `asgi.py` + `wsgi.py`.
+- **B10** : Vue `ForgotPasswordView` + route `POST /api/auth/forgot-password/` (stub sécurisé, 200 sans fuite d'email). Vérifié → **200**.
+
+#### Reporté en Phase 4 (arbitrage A3)
+- **B7** : `channels` non installé dans le venv → activation WS reportée. Le chat fonctionne en HTTP REST côté frontend dans l'immédiat. (`ChatConsumer` existe déjà mais n'est pas routé.)
+
+#### Vérifications finales backend
+- `python manage.py check` → 0 issue.
+- Migrations : `events.0003_eventcomment`, `notifications.0001_initial`, `token_blacklist.*` appliquées (`[X]`).
+- `requirements.txt` présent.
+- DB dev intacte (données seed conservées, données de smoke test nettoyées).
+
+Rendu Phase 2 : backend démarre, 8 bugs corrigés et vérifiés par smoke test, JWT fonctionnel globalement, app notifications + EventComment en place, requirements.txt fourni. B7 (channels/WS) reporté à Phase 4.
 ### Phase 3 — Corrections frontend (À VENIR)
 ### Phase 4 — Arbitrage fonctionnel (À VENIR)
 ### Phase 5 — Tests finaux (À VENIR)

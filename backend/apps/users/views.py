@@ -119,3 +119,25 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
                 institution__icontains=search
             )
         return qs.order_by('first_name')
+
+
+class ForgotPasswordView(APIView):
+    """POST /api/auth/forgot-password/ — Demande de réinitialisation (stub).
+
+    NOTE: l'envoi d'email n'est pas encore branché ; on renvoie 200 sans
+    révéler si l'email existe (sécurité). À compléter au déploiement.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email', '').strip()
+        if not email:
+            return Response(
+                {'detail': 'Email requis.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # TODO(déploiement): générer un token + envoyer un email de reset.
+        return Response(
+            {'detail': 'Si cet email existe, un lien de réinitialisation a été envoyé.'},
+            status=status.HTTP_200_OK,
+        )

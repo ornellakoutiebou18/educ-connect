@@ -47,6 +47,9 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'corsheaders',
+
+    # Token blacklist (deconnexion JWT validee)
+    'rest_framework_simplejwt.token_blacklist',
     
     # Local apps
     'apps.events',
@@ -54,6 +57,7 @@ INSTALLED_APPS = [
     'apps.chat',
     'apps.community',
     'apps.school_pub',
+    'apps.notifications',
 ]
 
 MIDDLEWARE = [
@@ -151,6 +155,11 @@ SIMPLE_JWT = {
 
 # Rate limiting
 REST_FRAMEWORK = {
+    # Authentification JWT activee globalement (fix B1 : sans cela, les tokens
+    # Bearer envoyes par le frontend etaient ignores -> 403 sur tous les endpoints proteges)
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.AnonRateThrottle',
         'rest_framework.throttling.UserRateThrottle'
