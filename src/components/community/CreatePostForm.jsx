@@ -1,6 +1,6 @@
 // ── src/components/community/CreatePostForm.jsx ──────────────────────────────
 import { useState, useRef } from 'react'
-import { Send, Image, Paperclip, X, Sparkles } from 'lucide-react'
+import { Send, Paperclip, X, Sparkles } from 'lucide-react'
 import { communityApi } from '../../services/api'
 
 const BACHELIER_TAGS = [

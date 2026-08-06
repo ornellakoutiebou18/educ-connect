@@ -5,7 +5,6 @@
 import { create } from 'zustand';
 import { chatApi } from '../services/api';
 import { authApi } from '../services/api';
-import { ROLE_REDIRECTS } from '../constants/routes';
 
 export const useAuthStore = create((set, get) => ({
   // ── Auth State ──
@@ -133,7 +132,7 @@ export const useAuthStore = create((set, get) => ({
   fetchInitialData: async () => {
     set({ loading: true, error: null });
     try {
-      const currentUser = await chatApi.getCurrentUser();
+      await chatApi.getCurrentUser();
       const allUsers    = await chatApi.getUsers();
       const invitations = await chatApi.getInvitations();
 

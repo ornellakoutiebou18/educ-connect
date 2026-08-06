@@ -1,5 +1,5 @@
 // ── src/components/events/EventFilters.jsx ───────────────────────────────────
-import { Search, MapPin, SlidersHorizontal, RefreshCw } from 'lucide-react'
+import { Search, MapPin, RefreshCw } from 'lucide-react'
 
 const TYPES = ['Tous', 'JPO', 'Conférence', 'Compétition', 'Forum', 'Culturel']
 const CITIES = ['Toutes', 'Koudougou', 'Ouagadougou', 'Bobo-Dioulasso']

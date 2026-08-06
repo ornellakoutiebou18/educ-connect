@@ -8,9 +8,12 @@ export default function ParticipateButton({ eventId, onStateChange }) {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    // Vérifier l'état initial (synchrone sur mockApi)
-    const isUserRegistered = eventsApi.isParticipating(eventId)
-    setParticipating(isUserRegistered)
+    // Vérifier l'état initial (synchrone uniquement en mode mock ; l'API réelle
+    // expose l'état via le champ is_participant du serializer Event)
+    const checker = eventsApi.isParticipating
+    if (typeof checker === 'function') {
+      setParticipating(checker(eventId))
+    }
   }, [eventId])
 
   const handleToggle = async () => {

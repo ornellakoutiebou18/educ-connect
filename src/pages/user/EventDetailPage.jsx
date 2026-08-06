@@ -1,10 +1,10 @@
 // ── src/pages/user/EventDetailPage.jsx ───────────────────────────────────────
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Calendar, Clock, MapPin, Users, Award, Share2, MessageSquare, Send, User } from 'lucide-react'
+import { ArrowLeft, Calendar, Clock, MapPin, Users, Share2, MessageSquare, Send } from 'lucide-react'
 import UserLayout from '../../layouts/UserLayout'
 import ParticipateButton from '../../components/events/ParticipateButton'
-import { eventsApi, authApi } from '../../services/api'
+import { eventsApi } from '../../services/api'
 import { getUserById } from '../../data/mockData'
 
 export default function EventDetailPage() {

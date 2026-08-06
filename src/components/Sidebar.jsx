@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore'
 import { useAuth } from '../hooks/useAuth'
 import logo from '../assets/logo.png'
 import iconSchool from '../assets/icon-school.png'

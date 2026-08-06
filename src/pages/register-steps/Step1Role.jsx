@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import iconBachelier from '../../assets/icon-bachelier.png'
 import iconEtudiant from '../../assets/icon-etudiant.png'
-import iconSchool from '../../assets/icon-school.png'
 import { useAuthStore } from '../../store/authStore'
 
 /* ─────────────────────────────────────────

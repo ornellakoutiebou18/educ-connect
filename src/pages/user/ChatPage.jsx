@@ -14,7 +14,6 @@ export default function ChatPage() {
     invitations,
     messages,
     activeContactId,
-    loading,
     fetchInitialData,
     selectContact,
     sendMessage

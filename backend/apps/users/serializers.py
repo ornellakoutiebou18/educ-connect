@@ -18,7 +18,7 @@ class UserSerializer(serializers.ModelSerializer):
             'first_name', 'last_name', 'prenom', 'nom',
             'role', 'bio', 'avatar_color', 'avatar_initiale',
             'institution', 'domain', 'location', 'telephone',
-            'statut_verification', 'date_joined',
+            'statut_verification', 'doc_verification', 'date_joined',
         ]
         read_only_fields = ['id', 'date_joined', 'statut_verification']
 

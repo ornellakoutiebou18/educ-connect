@@ -2,7 +2,7 @@
 // Point d'entrée unique pour toutes les APIs
 // Bascule automatiquement entre mock (localStorage) et réel (Django REST)
 
-import { USE_MOCK_API, API_BASE_URL, API_TIMEOUT } from '../config/api'
+import { USE_MOCK_API } from '../config/api'
 import {
   authMockApi,
   schoolsMockApi,
@@ -17,6 +17,8 @@ import {
   communityRealApi,
   eventsRealApi,
   chatRealApi,
+  notificationsRealApi,
+  profileRealApi,
 } from './realApi'
 import { mockUsers, initialInvitations, initialMessages } from '../data/mockChat';
 
@@ -167,8 +169,6 @@ const chatMockApi = {
     // Simulate auto-reply from contact after 1.5 seconds for complete interactivity
     setTimeout(() => {
       const currentMsgs = JSON.parse(localStorage.getItem('edu_messages'));
-      const users = JSON.parse(localStorage.getItem('edu_users'));
-      const contact = users.find(u => u.id === receiverId);
       
       const autoReply = {
         id: `msg_reply_${Date.now()}`,
@@ -197,5 +197,5 @@ export const schoolsApi    = USE_MOCK_API ? schoolsMockApi     : schoolsRealApi
 export const communityApi  = USE_MOCK_API ? communityMockApi   : communityRealApi
 export const eventsApi     = USE_MOCK_API ? eventsMockApi      : eventsRealApi
 export const chatApi       = USE_MOCK_API ? chatMockApi        : chatRealApi
-export const notifApi      = USE_MOCK_API ? notificationsMockApi : { /* TODO: Axios real */ }
-export const profileApi    = USE_MOCK_API ? profileMockApi     : { /* TODO: Axios real */ }
+export const notifApi      = USE_MOCK_API ? notificationsMockApi : notificationsRealApi
+export const profileApi    = USE_MOCK_API ? profileMockApi     : profileRealApi

@@ -12,19 +12,12 @@ import {
   getUserById,
   getSchoolById,
   getEventById,
-  getPostsByType,
-  getUserNotifications,
   getCurrentUser,
 } from '../data/mockData'
 
 // ── Helper : Simuler un délai réseau ─────────────────────────────────────────
 const delay = (ms = MOCK_DELAY.medium) =>
   new Promise((resolve) => setTimeout(resolve, ms))
-
-// ── Helper : Simuler une erreur réseau (pour les tests) ──────────────────────
-const simulateError = (message = 'Erreur réseau simulée') => {
-  throw new Error(message)
-}
 
 // ── Helper : Données utilisateur depuis localStorage ou mock ─────────────────
 const getStoredData = (key, defaultData) => {
@@ -151,7 +144,7 @@ export const schoolsMockApi = {
   },
 
   // Incrémenter les vues
-  incrementViews: async (id) => {
+  incrementViews: async () => {
     await delay(MOCK_DELAY.short)
     return { success: true }
   },
@@ -254,7 +247,7 @@ export const communityMockApi = {
   },
 
   // Signaler un post
-  reportPost: async (postId, raison) => {
+  reportPost: async () => {
     await delay(MOCK_DELAY.medium)
     return { success: true, message: 'Signalement envoyé. Notre équipe va examiner le contenu.' }
   },

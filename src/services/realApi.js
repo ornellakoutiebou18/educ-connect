@@ -33,7 +33,7 @@ apiClient.interceptors.response.use(
           localStorage.setItem('edu_auth_token', response.data.access);
           originalRequest.headers.Authorization = `Bearer ${response.data.access}`;
           return apiClient(originalRequest);
-        } catch (refreshError) {
+        } catch {
           // Si le refresh échoue, on déconnecte
           localStorage.removeItem('edu_auth_token');
           localStorage.removeItem('edu_refresh_token');
@@ -73,6 +73,10 @@ export const authRealApi = {
       localStorage.setItem('edu_auth_token', res.data.token);
       localStorage.setItem('edu_refresh_token', res.data.refresh);
     }
+    return res.data;
+  },
+  forgotPassword: async (email) => {
+    const res = await apiClient.post(ENDPOINTS.FORGOT, { email });
     return res.data;
   },
 };
@@ -126,7 +130,7 @@ export const eventsRealApi = {
   },
   toggleParticipation: async (eventId) => {
     const res = await apiClient.post(ENDPOINTS.EVENT_PARTICIPATE(eventId));
-    return res.data; // TODO: the backend route in the original urls was /api/events/{id}/participer/. Wait, the route name in ENDPOINTS is /events/${id}/participate/
+    return res.data;
   },
   addComment: async (eventId, contenu) => {
     const res = await apiClient.post(ENDPOINTS.EVENT_COMMENTS(eventId), { contenu });
@@ -176,4 +180,93 @@ export const chatRealApi = {
     const res = await apiClient.get(ENDPOINTS.ME);
     return res.data;
   }
+};
+
+// ── Adaptateurs backend → frontend (normalisation des formes de données) ────
+
+const NOTIF_ICONS = {
+  message: '💬',
+  invitation: '✉️',
+  event: '📅',
+  community: '👥',
+  system: '⚙️',
+};
+
+const tempsRelatif = (isoDate) => {
+  if (!isoDate) return '';
+  const diff = (Date.now() - new Date(isoDate).getTime()) / 1000;
+  if (diff < 60) return "À l'instant";
+  if (diff < 3600) return `il y a ${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)} h`;
+  const jours = Math.floor(diff / 86400);
+  if (jours < 30) return `il y a ${jours} j`;
+  return new Date(isoDate).toLocaleDateString('fr-FR');
+};
+
+const adaptNotification = (n) => ({
+  id: n.id,
+  type: n.type,
+  titre: n.titre,
+  contenu: n.contenu,
+  est_lue: n.lus,
+  icon: NOTIF_ICONS[n.type] || NOTIF_ICONS.system,
+  temps_relatif: tempsRelatif(n.date),
+  lien: n.lien || '',
+});
+
+const adaptProfile = (u) => ({
+  id: u.id,
+  prenom: u.prenom || u.first_name || '',
+  nom: u.nom || u.last_name || '',
+  email: u.email || '',
+  role: u.role || '',
+  bio: u.bio || '',
+  avatar: u.avatar_initiale || (u.prenom ? u.prenom.charAt(0).toUpperCase() : 'U'),
+  avatarColor: u.avatar_color || 'from-blue-500 to-indigo-600',
+  institution: u.institution || '',
+  domain: u.domain || '',
+  location: u.location || '',
+  telephone: u.telephone || '',
+  statut_verification: u.statut_verification,
+  date_inscription: u.date_joined || '',
+  doc_verification: u.doc_verification || '',
+});
+
+export const notificationsRealApi = {
+  getNotifications: async () => {
+    const res = await apiClient.get(ENDPOINTS.NOTIFICATIONS);
+    return res.data.map(adaptNotification);
+  },
+  markAsRead: async (id) => {
+    const res = await apiClient.post(ENDPOINTS.NOTIFICATION_READ(id));
+    return adaptNotification(res.data);
+  },
+  markAllAsRead: async () => {
+    const res = await apiClient.post(ENDPOINTS.NOTIFICATIONS_READ_ALL);
+    return res.data;
+  },
+  getUnreadCount: async () => {
+    const list = await notificationsRealApi.getNotifications();
+    return list.filter((n) => !n.est_lue).length;
+  },
+};
+
+export const profileRealApi = {
+  getProfile: async () => {
+    const res = await apiClient.get(ENDPOINTS.ME);
+    return adaptProfile(res.data);
+  },
+  updateProfile: async (data) => {
+    const payload = {
+      prenom: data.prenom,
+      nom: data.nom,
+      bio: data.bio,
+      institution: data.institution,
+      domain: data.domain,
+      location: data.location,
+      telephone: data.telephone,
+    };
+    const res = await apiClient.patch(ENDPOINTS.ME, payload);
+    return adaptProfile(res.data);
+  },
 };

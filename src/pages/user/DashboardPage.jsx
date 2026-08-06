@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Sidebar from '../../components/Sidebar'
-import logo from '../../assets/logo.png'
 import iconBachelier from '../../assets/icon-bachelier.png'
 import iconSchool from '../../assets/icon-school.png'
 

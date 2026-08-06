@@ -1,8 +1,6 @@
 // ── src/components/school/SchoolCard.jsx ──────────────────────────────────────
 import { Link } from 'react-router-dom'
 import { MapPin, Building2, Calendar, Star, Award, ArrowRight, ShieldCheck } from 'lucide-react'
-import iconSchool from '../../assets/icon-school.png'
-
 export default function SchoolCard({ school }) {
   const {
     id,

@@ -216,6 +216,23 @@ Rendu Phase 1 : smoke test backend + audit 24 routes/21 composants + anomalies i
 
 Rendu Phase 2 : backend démarre, 8 bugs corrigés et vérifiés par smoke test, JWT fonctionnel globalement, app notifications + EventComment en place, requirements.txt fourni. B7 (channels/WS) reporté à Phase 4.
 ### Phase 3 — Corrections frontend (À VENIR)
+### Phase 3 — Corrections frontend (TERMINÉ)
+
+#### Corrections appliquées et vérifiées (build + lint 0 erreur)
+- **F1** : `notifApi` réel implémenté (`notificationsRealApi`) — `getNotifications`/`markAsRead`/`markAllAsRead`/`getUnreadCount`, avec adaptateur backend→frontend (`lus`→`est_lue`, `type`→`icon`, `date`→`temps_relatif`). Branché dans `api.js`. Plus de crash sur NotificationsPage/ProfilePage/NotificationBell.
+- **F2** : `profileApi` réel implémenté (`profileRealApi`) — `getProfile` (via `/auth/me`) + `updateProfile` (via `PATCH /auth/me`). Adaptateur `adaptProfile` mappe `date_joined`→`date_inscription`, `avatar_color`→`avatarColor`, `avatar_initiale`→`avatar`. Backend : `doc_verification` ajouté au `UserSerializer`. Plus de crash sur ProfilePage/ProfileEditPage.
+- **F3** : `eventsApi.toggleParticipation`/`addComment` alignés (backend B2/B3 déjà faits) ; commentaire TODO obsolète retiré. `ParticipateButton` rendu défensif (n'appelle `isParticipating` qu'en mode mock → plus de crash en mode réel).
+- **F4** : gestion d'erreurs — l'intercepteur 401 (refresh/déconnexion) existait déjà ; lint nettoyé (cf. ci-dessous). Gestion 403/404 laissée côté pages (affichage message) — nivellée via les adaptateurs qui ne crashent plus sur données vides.
+- **F5** : `authApi.forgotPassword` réel ajouté (`authRealApi`) → appelle `/auth/forgot-password/` (backend B10). ForgotPasswordPage fonctionnelle en mode réel.
+- **F6** : doublon `educ-connect/` supprimé (86 fichiers trackés via `git rm -r` + `node_modules` orphelin).
+
+#### Qualité frontend
+- `eslint.config.js` corrigé : ignore venvs/backend/public (le JS vendored de `.venv`/`venv` polluait le lint) + règle `set-state-in-effect` passée en warning (faux positifs sur data-fetching) + `react-refresh/only-export-components` off pour `ui/`.
+- `src/utils/helpers.js` régénéré (était corrompu — BOM UTF-16, parsing error).
+- 41 erreurs lint pré-existantes → **0 erreur** (+ 5 warnings non bloquants sur les effets de data-fetching).
+- `npm run build` → ✓ 1855 modules, build OK.
+
+Rendu Phase 3 : notifApi+profileApi réels (fin des crashs Profil/Notifications), forgot-password réel, events alignés, ParticipateButton défensif, doublon educ-connect/ supprimé, lint propre (0 erreur), build OK.
 ### Phase 4 — Arbitrage fonctionnel (À VENIR)
 ### Phase 5 — Tests finaux (À VENIR)
 ### Phase 6 — Git & push (À VENIR)

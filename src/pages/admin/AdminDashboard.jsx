@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AdminLayout from '../../layouts/AdminLayout'
 import { mockAdminUsers, mockAdminSchools, mockAdminEvents, mockAdminReports } from '../../data/mockAdmin'

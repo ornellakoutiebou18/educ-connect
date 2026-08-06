@@ -1,7 +1,7 @@
 // ── src/pages/user/ProfileEditPage.jsx ────────────────────────────────────────
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, Save, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Save } from 'lucide-react'
 import UserLayout from '../../layouts/UserLayout'
 import { profileApi } from '../../services/api'
 import { ROUTES } from '../../constants/routes'

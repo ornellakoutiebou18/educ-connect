@@ -1,6 +1,6 @@
 // ── src/components/community/PostCard.jsx ─────────────────────────────────────
 import { useState } from 'react'
-import { Heart, MessageSquare, Download, Paperclip, Send, Pin } from 'lucide-react'
+import { Heart, MessageSquare, Download, Paperclip, Send } from 'lucide-react'
 import { getUserById } from '../../data/mockData'
 import { useAuth } from '../../hooks/useAuth'
 import { communityApi } from '../../services/api'
@@ -35,7 +35,7 @@ export default function PostCard({ post, onUpdate }) {
 
   const handleLike = async () => {
     try {
-      const { liked, nombre_likes: newLikesCount } = await communityApi.toggleLike(id)
+      await communityApi.toggleLike(id)
       onUpdate() // Notifier le parent pour recharger les posts
     } catch (err) {
       console.error(err)
