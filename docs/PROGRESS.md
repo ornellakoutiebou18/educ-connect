@@ -233,7 +233,20 @@ Rendu Phase 2 : backend démarre, 8 bugs corrigés et vérifiés par smoke test,
 - `npm run build` → ✓ 1855 modules, build OK.
 
 Rendu Phase 3 : notifApi+profileApi réels (fin des crashs Profil/Notifications), forgot-password réel, events alignés, ParticipateButton défensif, doublon educ-connect/ supprimé, lint propre (0 erreur), build OK.
-### Phase 4 — Arbitrage fonctionnel (À VENIR)
+ ### Phase 4 — Arbitrage fonctionnel (TERMINÉ)
+
+ Décisions d'arbitrage appliquées (validées par le user) :
+
+ - **A1 — Admin reste mock** : bannière "Mode démo — données de démonstration" ajoutée à `src/layouts/AdminLayout.jsx` (encadré ambré en haut du `<main>`). Les 6 pages admin (Dashboard/Users/Schools/Events/Moderation/Statistics) restent sur `mockAdmin` sans API réelle pour l'instant. La bannière informe honnêtement l'utilisateur.
+ - **A2 — Notifications réelles confirmées** : déjà implémenté en Phases 1-3 (`notificationsRealApi` + app backend `apps.notifications`). Aucun changement requis ✅.
+ - **A3 — Chat reste HTTP REST** : pas de code WebSocket à activer maintenant (`channels` non installé, B7 reporté). Le chat fonctionne en polling HTTP REST côté frontend. Aucun changement requis ✅.
+ - **A4 — Step3 vérification en bouchon honnête** : `src/pages/register-steps/Step3Verification.jsx` — texte trompeur "code envoyé" remplacé par "vérification pas encore activée, finalisez directement" ; bouton "Renvoyer" désactivé ; garde de sécurité vérifiant `registrationData.email` avant l'appel `register()`. `registrationData` (de Step2) inclut bien `username: form.email` requis par le backend `RegisterSerializer`.
+
+ #### Vérifications finales frontend
+ - `npm run build` → ✓ 1855 modules transformés, build OK.
+ - `npm run lint` → 0 erreur, 5 warnings non bloquants (`react-hooks/set-state-in-effect` sur data-fetching, inchangés).
+
+ Rendu Phase 4 : admin mock avec bannière démo honnête, vérification Step3 en bouchon transparent, notifications et chat confirmés en l'état. Build/lint verts.
 ### Phase 5 — Tests finaux (À VENIR)
 ### Phase 6 — Git & push (À VENIR)
 ### Phase 7 — Déploiement (À VENIR)

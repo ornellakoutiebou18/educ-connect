@@ -186,11 +186,12 @@ function Step3Verification() {
 
           {/* Sous-titre OTP — centré */}
           <h2 className="text-base sm:text-lg md:text-xl font-extrabold text-gray-900 text-center mb-1">
-            Vérification de l'email
+            Finalisation de l'inscription
           </h2>
           <p className="text-gray-500 text-xs sm:text-sm text-center mb-4 md:mb-6">
-            Un code a été envoyé à{' '}
-            <span className="text-blue-500 font-semibold">{registrationData.email || 'votre email'}</span>
+            La vérification par email n'est pas encore activée : vous pouvez finaliser
+            votre inscription directement. Le justificatif restera à soumettre plus tard
+            depuis votre profil (<span className="text-blue-500 font-semibold">{registrationData.email || 'votre email'}</span>).
           </p>
 
           {/* Cases OTP — centrées, taille adaptative */}
@@ -217,12 +218,12 @@ function Step3Verification() {
           </div>
 
           {/* Renvoyer — centré */}
-          <p className="text-gray-400 text-[11px] sm:text-sm text-center">
-            Code valable 10 minutes ·{' '}
-            <button className="text-blue-500 hover:underline font-semibold">
-              Renvoyer
-            </button>
-          </p>
+            <p className="text-gray-400 text-[11px] sm:text-sm text-center">
+              Vérification email à venir ·{' '}
+              <button className="text-blue-500 hover:underline font-semibold" disabled>
+                Renvoyer
+              </button>
+            </p>
         </div>
 
         {/* ── JUSTIFICATIF ── */}
@@ -273,20 +274,24 @@ function Step3Verification() {
           >
             « Retour
           </Link>
-          <button
-            onClick={async () => {
-              setLoading(true)
-              setError(null)
-              try {
-                await register(registrationData)
-                navigate('/register/confirmation')
-              } catch (err) {
-                setError(err.message || "Erreur lors de l'inscription")
-              } finally {
-                setLoading(false)
-              }
-            }}
-            disabled={loading}
+            <button
+              onClick={async () => {
+                if (!registrationData.email) {
+                  setError("Inscription incomplète — revenez à l'étape précédente.")
+                  return
+                }
+                setLoading(true)
+                setError(null)
+                try {
+                  await register(registrationData)
+                  navigate('/register/confirmation')
+                } catch (err) {
+                  setError(err.message || "Erreur lors de l'inscription")
+                } finally {
+                  setLoading(false)
+                }
+              }}
+              disabled={loading}
             className={`
               flex-1 sm:flex-none sm:w-48 md:w-60 lg:w-64
               text-white font-semibold rounded-xl transition

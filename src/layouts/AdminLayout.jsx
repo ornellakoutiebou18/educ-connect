@@ -178,12 +178,24 @@ export default function AdminLayout({ children }) {
           </Link>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 overflow-y-auto">
-          <div className="max-w-7xl mx-auto w-full">
-            {children}
+      {/* Page content */}
+      <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 overflow-y-auto">
+        {/* Bannière mode démo — données mockées (A1) */}
+        <div className="mb-5 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-start gap-3">
+          <span className="text-lg flex-shrink-0 mt-0.5">🧪</span>
+          <div className="min-w-0">
+            <p className="font-extrabold text-amber-800 text-sm">Mode démo — données de démonstration</p>
+            <p className="text-amber-700 text-xs mt-0.5 leading-relaxed">
+              Cette interface d'administration n'est pas encore connectée à une API réelle.
+              Les chiffres et listes affichés ici sont fictifs. Le branchement API admin est planifié dans une phase ultérieure.
+            </p>
           </div>
-        </main>
+        </div>
+
+        <div className="max-w-7xl mx-auto w-full">
+          {children}
+        </div>
+      </main>
       </div>
     </div>
   )
