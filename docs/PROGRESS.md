@@ -247,6 +247,54 @@ Rendu Phase 3 : notifApi+profileApi réels (fin des crashs Profil/Notifications)
  - `npm run lint` → 0 erreur, 5 warnings non bloquants (`react-hooks/set-state-in-effect` sur data-fetching, inchangés).
 
  Rendu Phase 4 : admin mock avec bannière démo honnête, vérification Step3 en bouchon transparent, notifications et chat confirmés en l'état. Build/lint verts.
-### Phase 5 — Tests finaux (À VENIR)
+ ### Phase 5 — Tests finaux (TERMINÉ)
+
+ #### Backend
+ - `manage.py check` → 0 issue.
+ - `manage.py showmigrations` → toutes appliquées `[X]` (users, community, chat, events `0003_eventcomment`, notifications `0001_initial`, school_pub `0002`, sessions, token_blacklist `0001-0013`).
+ - `manage.py test` → 0 test n'existait dans le projet. **Test de smoke end-to-end permanent ajouté** : `backend/apps/users/tests_smoke.py` (classe `EduConnectSmokeTest`, exécuté sur base de test isolée avec rollback).
+
+ #### Smoke test end-to-end (21 contrôles, 0 échec)
+ | Endpoint | Recu | Attendu |
+ |---|---|---|
+ | POST /api/auth/register/ | 201 | 201 |
+ | POST /api/auth/login/ | 200 | 200 |
+ | GET /api/auth/me/ | 200 | 200 |
+ | PATCH /api/auth/me/ | 200 | 200 |
+ | GET /api/schools/ | 200 | 200 |
+ | GET /api/events/ | 200 | 200 |
+ | POST /api/events/<id>/participate/ (inscrit) | 200 (is_participant=True) | 200 |
+ | POST /api/events/<id>/participate/ (désinscrit) | 200 (is_participant=False) | 200 |
+ | POST /api/events/<id>/comments/ | 201 | 201 |
+ | GET /api/events/<id>/comments/ | 200 | 200 |
+ | GET /api/notifications/ (vide) | 200 [] | 200 |
+ | GET /api/notifications/ (1 nouvelle) | 200 | 200 |
+ | POST /api/notifications/<id>/read/ | 200 (lus=True) | 200 |
+ | POST /api/notifications/read-all/ | 200 | 200 |
+ | POST /api/auth/forgot-password/ | 200 | 200 |
+ | POST /api/auth/logout/ | 200 | 200 |
+ | POST /api/auth/token/refresh/ (refresh blacklisté) | 401 | 401 |
+ | GET /api/users/ (Bearer) | 200 | 200 |
+ | GET /api/posts/ (Bearer) | 200 | 200 |
+ | GET /api/chat/conversations/ (Bearer) | 200 | 200 |
+ | GET /api/users/ (sans token) | 401 | 401 |
+
+ Vérifie : B1 (JWT global → 401 sans token au lieu de 403), B2/B3 (participate/comments), B6 (logout blacklist refresh → 401), B10 (forgot-password), app notifications.
+
+ #### Frontend (déjà vert depuis Phase 4, rien n'a changé côté front)
+ - `npm run build` → ✓ 1855 modules.
+ - `npm run lint` → 0 erreur, 5 warnings non bloquants.
+
+ #### Intégration frontend ↔ backend & état DB
+ - Frontend en **mode réel** (`USE_MOCK_API = false` dans `src/config/api.js`), Axios baseURL `http://localhost:8000/api`, token JWT en localStorage (`edu_auth_token`/`edu_refresh_token`).
+ - Endpoints frontend ↔ routes backend **alignés** (register, login, me, events+participate+comments, notifications, forgot-password, users, posts, chat).
+ - Base de données réelle `backend/db.sqlite3` **intacte** (données seed conservées, non polluée par les tests — ceux-ci tournent sur base de test isolée).
+
+ #### Bilan anomalies (issues de la Phase 1)
+ - **B1-B10** : tous corrigés sauf **B7 (channels/WebSocket)** volontairement reporté (chat en HTTP REST).
+ - **F1-F6** : tous corrigés en Phase 3.
+ - **A1-A4** : arbitrés en Phase 4 (admin mock+bannière, Step3 bouchon honnête, notif/chat confirmés en l'état).
+
+ Rendu Phase 5 : backend sain (check + migrations + tests OK), 21 contrôleurs de smoke test verts, frontend build/lint OK, intégration front↔back confirmée en mode réel, DB intacte. L'app est **fonctionnelle** localement.
 ### Phase 6 — Git & push (À VENIR)
 ### Phase 7 — Déploiement (À VENIR)
