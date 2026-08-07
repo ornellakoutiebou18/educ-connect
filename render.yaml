@@ -1,0 +1,35 @@
+# Render Blueprint - backend Django EduConnect
+# Docs : https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: educonnect-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
+    startCommand: gunicorn config.educonnect_backend.wsgi:application --workers 1 --log-file -
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.7"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: educonnect-backend.onrender.com
+      - key: DJANGO_CORS_ORIGINS
+        value: https://REPLACE-ME.vercel.app
+# ---------------------------------------------------------------------------
+# SQLite persistant (recommande en production) :
+#   Sur le plan "free", Render ne fournit pas de disque persistant -> la base SQLite
+#   est recreee a chaque deploiement/restart (donnees perdues).
+#   Pour rendre la base persistante :
+#     1) Passer le plan a "Starter" (payant) dans le dashboard Render.
+#     2) Ajouter l'envVar : - key: DB_PATH  value: /var/data/db.sqlite3
+#     3) De-commenter le bloc "disk" ci-dessous.
+#   disk:
+#     name: educonnect-data
+#     mountPath: /var/data
+#     sizeGB: 1

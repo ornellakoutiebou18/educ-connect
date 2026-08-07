@@ -296,5 +296,47 @@ Rendu Phase 3 : notifApi+profileApi réels (fin des crashs Profil/Notifications)
  - **A1-A4** : arbitrés en Phase 4 (admin mock+bannière, Step3 bouchon honnête, notif/chat confirmés en l'état).
 
  Rendu Phase 5 : backend sain (check + migrations + tests OK), 21 contrôleurs de smoke test verts, frontend build/lint OK, intégration front↔back confirmée en mode réel, DB intacte. L'app est **fonctionnelle** localement.
-### Phase 6 — Git & push (À VENIR)
-### Phase 7 — Déploiement (À VENIR)
+### Phase 6 — Git & push (TERMINÉ)
+
+- [x] Smoke test Phase 5 committé : `b6ab20b test(backend): smoke test e2e permanent (Phase 5)`.
+- [x] Mémoire PROGRESS committée : `f01eedb docs(memoire): maj PROGRESS - phases 2-5 terminees`.
+- [x] Push sur `origin/fix/stabilisation-app` (`fd98168..f01eedb`) — Phases 1-4 déjà pushées précédemment.
+
+Rendu Phase 6 : Phase 5 poussée sur le dépôt distant, branche à jour.
+
+### Phase 7 — Déploiement (EN COURS)
+
+Cible : frontend → Vercel ; backend → Render ; SQLite conservé.
+
+Config de déploiement préparée dans le repo (vérifiée localement) :
+- `vercel.json` — frontend SPA (framework vite, build `npm run build`, output `dist/`, rewrite 404 → `index.html`).
+- `.env.example` (frontend) + `backend/.env.example` (backend) — variables d'env documentées.
+- `render.yaml` — Render Blueprint (backend `backend/`, runtime python, gunicorn 1 worker, build `pip install -r requirements.txt && collectstatic && migrate`, santé `/api/health/`).
+- `backend/runtime.txt` — `python-3.13.7`.
+- `backend/requirements.txt` — +`gunicorn==23.0.0`, +`whitenoise==6.9.0`.
+- `.gitignore` — `backend/staticfiles/` et `backend/media/` ignorés (artifacts de build).
+
+Backend rendu configurable pour la prod (`settings.py`) :
+- `SECRET_KEY` / `DEBUG` / `ALLOWED_HOSTS` / CORS lus depuis l'environnement (fallback = local inchangé).
+- WhiteNoise middleware + `STORAGES['staticfiles']` + `STATIC_ROOT` → `collectstatic` OK en DEBUG=False (157 fichiers, 148 compressés).
+- DB SQLite : chemin via `DB_PATH` (disque Render) sinon `backend/db.sqlite3`.
+- Cookies sécurisés + `SECURE_PROXY_SSL_HEADER` quand `DEBUG=False`.
+- Healthcheck `GET /api/health/` → `{"status":"ok"}` (urls.py).
+
+Vérifications locales (sandbox escalated) :
+- `manage.py check` → 0 issue.
+- `manage.py collectstatic --noinput` (DEBUG=False) → 157 fichiers, OK.
+- `manage.py test apps.users.tests_smoke` → 21 controles, 0 echec (inchangé).
+
+⚠️ Point d'attention — SQLite sur Render :
+- Sur le plan **free**, Render ne fournit **pas** de disque persistant → la base SQLite est **recréée à chaque déploiement/restart** (données perdues). Acceptable pour un test, pas pour la prod réelle.
+- Pour un SQLite durable : passer en plan **Starter+** et activer le disque (`disk:` + `DB_PATH=/var/data/db.sqlite3`) — cf. bloc commenté dans `render.yaml`.
+- Alternative plus robuste : Render managed PostgreSQL (nécessiterait adapter `DATABASES` — hors scope de la décision Phase 0).
+
+Reste à faire côté utilisateur (les comptes Vercel/Render ne sont pas accessibles depuis l'agent) :
+- [ ] Frontend : connecter le repo GitHub sur Vercel → renseigner `VITE_API_URL=https://educonnect-backend.onrender.com/api` → déployer.
+- [ ] Backend : sur Render, "New → Blueprint" → sélectionner le repo → valider `render.yaml` → mettre `DJANGO_CORS_ORIGINS` avec l'URL Vercel réelle → déployer.
+- [ ] Décider du plan (free éphémère vs Starter disque persistant).
+- [ ] (optionnel) Créer un superuser admin (`python manage.py createsuperuser` via Render shell).
+
+Rendu Phase 7 : config de déploiement complète dans le repo, backend prêt pour la prod et vérifié localement. Mise en ligne finale via les dashboards Vercel/Render.
