@@ -340,3 +340,38 @@ Reste à faire côté utilisateur (les comptes Vercel/Render ne sont pas accessi
 - [ ] (optionnel) Créer un superuser admin (`python manage.py createsuperuser` via Render shell).
 
 Rendu Phase 7 : config de déploiement complète dans le repo, backend prêt pour la prod et vérifié localement. Mise en ligne finale via les dashboards Vercel/Render.
+
+---
+
+## Phase 8 — Recommandations post-stabilisation (EN COURS)
+
+Suite à l'audit final (cf. bilan ci-dessus), mise en œuvre des recommandations **hors déploiement**. Le déploiement Vercel/Render reste à la charge de l'utilisateur (dashboards).
+
+Plan (une étape à la fois → mémoire mise à jour → point utilisateur) :
+- [ ] 8.1 — Réécrire le README.md (objectif, architecture, lancement, env, déploiement, limitations).
+- [ ] 8.2 — CI GitHub Actions (lint+build frontend, test backend).
+- [ ] 8.3 — Compléter les tests (frontend RTL + unitaires realApi/authStore).
+- [ ] 8.4 — Mot de passe oublié réel via SMTP/env.
+- [ ] 8.5 — Activer channels/WebSocket pour le chat temps réel (B7).
+- [ ] 8.6 — Brancher l'admin sur l'API réelle (A1) ou le retirer proprement.
+- [ ] 8.7 — Vérification email réelle (Step3/A4).
+- [ ] 8.8 — Fusion fix/stabilisation-app → main + tag de release.
+
+### 8.1 — Réécriture du README (TERMINÉ)
+
+Le `README.md` était encore le template Vite par défaut (« React + Vite… »). Réécrit intégralement (FR) et aligné sur l'état réel du projet :
+
+- Objectif + description courte (plateforme bacheliers/étudiants, monorepo).
+- Fonctionnalités (auth JWT, écoles, communauté, events, chat, notifications, admin démo).
+- Stack technique (React 19 / Vite 8 / RR 7 / Zustand 5 / Tailwind 4 / shadcn côté front ; Django 6.0.4 / DRF 3.17 / SimpleJWT / WhiteNoise / SQLite côté back).
+- Structure du repo (monorepo, apps backend, fichiers de déployement).
+- Démarrage local (backend venv+migrate+runserver, frontend `npm install`/`dev`), bascule mock/réel via `USE_MOCK_API`.
+- Variables d'environnement (frontend `VITE_API_URL`/`VITE_WS_URL` ; backend `DJANGO_SECRET_KEY`/`DEBUG`/`ALLOWED_HOSTS`/`CORS_ORIGINS`/`DB_PATH`).
+- Tests & qualité (`npm run lint/build`, `manage.py test apps.users.tests_smoke`).
+- Déploiement (Vercel + Render + avertissement SQLite éphémère).
+- Limitations connues (admin mock, WS reporté, Step3 bouchon, forgot-password stub).
+- Liens vers docs complémentaires (PROGRESS, API_SPEC, WEBSOCKET_SPEC, CONTRIBUTING) + info dépôt Git.
+
+Vérification : 169 lignes, structure Markdown valide (aucun séparateur `---` collé à un paragraphe → pas de titre setext parasite).
+
+Rendu 8.1 : README public à la hauteur du projet, reflète l'état réel et les limitations. Prêt pour 8.2 (CI).
