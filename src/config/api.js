@@ -21,6 +21,8 @@ export const ENDPOINTS = {
   LOGIN:    '/auth/login/',
   LOGOUT:   '/auth/logout/',
   REGISTER: '/auth/register/',
+  VERIFY_EMAIL: '/auth/verify-email/',
+  RESEND_CODE: '/auth/resend-code/',
   ME:       '/auth/me/',
   FORGOT:   '/auth/forgot-password/',
 

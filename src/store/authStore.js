@@ -90,11 +90,38 @@ export const useAuthStore = create((set, get) => ({
     set({ authLoading: true, authError: null });
     try {
       const result = await authApi.register(data);
+      set({ authLoading: false }); // Pas encore connecté, attente vérification
+      return result;
+    } catch (err) {
+      set({ authError: err.message, authLoading: false });
+      throw err;
+    }
+  },
+
+  // Vérification email
+  verifyEmail: async (code) => {
+    set({ authLoading: true, authError: null });
+    try {
+      const email = get().registrationData.email;
+      const result = await authApi.verifyEmail(email, code);
       set({ 
         authLoading: false, 
         isAuthenticated: true, 
         currentUser: result.user 
       });
+      return result;
+    } catch (err) {
+      set({ authError: err.message, authLoading: false });
+      throw err;
+    }
+  },
+
+  // Renvoyer un code de vérification
+  resendCode: async (email) => {
+    set({ authLoading: true, authError: null });
+    try {
+      const result = await authApi.resendCode(email);
+      set({ authLoading: false, authError: null });
       return result;
     } catch (err) {
       set({ authError: err.message, authLoading: false });

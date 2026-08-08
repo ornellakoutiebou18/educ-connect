@@ -38,6 +38,7 @@ class User(AbstractUser):
         choices=STATUT_CHOICES,
         default='pending'
     )
+    verification_code = models.CharField(max_length=6, blank=True, null=True)
     doc_verification = models.CharField(max_length=300, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

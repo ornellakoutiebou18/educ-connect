@@ -102,6 +102,24 @@ export const authMockApi = {
     return { success: true, message: 'Inscription réussie ! En attente de vérification.' }
   },
 
+  // Vérification email (simulée)
+  verifyEmail: async (email, code) => {
+    await delay(MOCK_DELAY.medium)
+    if (code !== '123456') { // Un code factice pour la démo
+      throw new Error('Code incorrect')
+    }
+    const user = mockUsers[0]
+    localStorage.setItem('edu_current_user_id', user.id)
+    localStorage.setItem('edu_auth_token', `mock_token_${user.id}_${Date.now()}`)
+   return { user, token: `mock_token_${user.id}` }
+ },
+
+  // Renvoi de code (simulé)
+  resendCode: async (email) => {
+    await delay(MOCK_DELAY.medium)
+    return { detail: `Un nouveau code a été envoyé à ${email}.` }
+  },
+
   // Mot de passe oublié (simulé)
   forgotPassword: async (email) => {
     await delay(MOCK_DELAY.medium)

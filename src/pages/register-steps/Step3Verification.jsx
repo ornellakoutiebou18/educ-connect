@@ -18,7 +18,7 @@ const steps = [
 ───────────────────────────────────────── */
 function Step3Verification() {
   const navigate = useNavigate()
-  const { registrationData, register } = useAuthStore()
+  const { registrationData, verifyEmail, resendCode } = useAuthStore()
   const [code, setCode] = useState(['', '', '', '', '', ''])
   const [fichier, setFichier] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -40,6 +40,21 @@ function Step3Verification() {
   const handleKeyDown = (index, e) => {
     if (e.key === 'Backspace' && !code[index] && index > 0)
       inputsRef.current[index - 1]?.focus()
+  }
+
+  /* Renvoyer un nouveau code de vérification */
+  const handleResend = async () => {
+    const email = registrationData.email
+    if (!email) {
+      setError("Inscription incomplète — revenez à l'étape précédente.")
+      return
+    }
+    try {
+      await resendCode(email)
+      setError(null)
+    } catch (err) {
+      setError(err.message || "Impossible de renvoyer le code pour l'instant.")
+    }
   }
 
   return (
@@ -186,12 +201,11 @@ function Step3Verification() {
 
           {/* Sous-titre OTP — centré */}
           <h2 className="text-base sm:text-lg md:text-xl font-extrabold text-gray-900 text-center mb-1">
-            Finalisation de l'inscription
+            Vérifiez votre boîte mail
           </h2>
           <p className="text-gray-500 text-xs sm:text-sm text-center mb-4 md:mb-6">
-            La vérification par email n'est pas encore activée : vous pouvez finaliser
-            votre inscription directement. Le justificatif restera à soumettre plus tard
-            depuis votre profil (<span className="text-blue-500 font-semibold">{registrationData.email || 'votre email'}</span>).
+            Un code à 6 chiffres a été envoyé à <span className="text-blue-500 font-semibold">{registrationData.email || 'votre email'}</span>.
+            Veuillez le saisir ci-dessous pour vérifier votre compte.
           </p>
 
           {/* Cases OTP — centrées, taille adaptative */}
@@ -218,9 +232,13 @@ function Step3Verification() {
           </div>
 
           {/* Renvoyer — centré */}
-            <p className="text-gray-400 text-[11px] sm:text-sm text-center">
-              Vérification email à venir ·{' '}
-              <button className="text-blue-500 hover:underline font-semibold" disabled>
+            <p className="text-gray-400 text-[11px] sm:text-sm text-center mt-2">
+              Vous n'avez pas reçu le code ?{' '}
+              <button
+                type="button"
+                className="text-blue-500 hover:underline font-semibold"
+                onClick={handleResend}
+              >
                 Renvoyer
               </button>
             </p>
@@ -276,17 +294,18 @@ function Step3Verification() {
           </Link>
             <button
               onClick={async () => {
-                if (!registrationData.email) {
-                  setError("Inscription incomplète — revenez à l'étape précédente.")
+                const fullCode = code.join('');
+                if (fullCode.length !== 6) {
+                  setError("Veuillez saisir le code complet à 6 chiffres.")
                   return
                 }
                 setLoading(true)
                 setError(null)
                 try {
-                  await register(registrationData)
+                  await verifyEmail(fullCode)
                   navigate('/register/confirmation')
                 } catch (err) {
-                  setError(err.message || "Erreur lors de l'inscription")
+                  setError(err.message || "Code incorrect ou expiré.")
                 } finally {
                   setLoading(false)
                 }

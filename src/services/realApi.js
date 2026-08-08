@@ -79,6 +79,18 @@ export const authRealApi = {
     const res = await apiClient.post(ENDPOINTS.FORGOT, { email });
     return res.data;
   },
+ verifyEmail: async (email, code) => {
+   const res = await apiClient.post(ENDPOINTS.VERIFY_EMAIL, { email, code });
+   if (res.data.token) {
+     localStorage.setItem('edu_auth_token', res.data.token);
+     localStorage.setItem('edu_refresh_token', res.data.refresh);
+   }
+   return res.data;
+  },
+  resendCode: async (email) => {
+    const res = await apiClient.post(ENDPOINTS.RESEND_CODE, { email });
+    return res.data;
+  }
 };
 
 export const schoolsRealApi = {

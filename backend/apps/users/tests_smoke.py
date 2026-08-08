@@ -83,6 +83,26 @@ class EduConnectSmokeTest(TestCase):
         check("POST /api/auth/login/", r, 200)
         self.assertEqual(r.data["user"]["email"], "smoke@test.com")
 
+        # 2b. Verify-email (code OTP) -> 200, statut verified + token
+        u = User.objects.get(email="smoke@test.com")
+        self.assertIsNotNone(u.verification_code)
+        r = client2.post("/api/auth/verify-email/", {"email": "smoke@test.com", "code": u.verification_code}, format="json")
+        check("POST /api/auth/verify-email/", r, 200)
+        self.assertEqual(r.data["token"][:3], "eyJ")
+        u.refresh_from_db()
+        self.assertEqual(u.statut_verification, "verified")
+        self.assertEqual(u.verification_code, "")
+
+        # 2c. Resend-code -> 200 + nouveau code
+        r = client2.post("/api/auth/resend-code/", {"email": "smoke@test.com"}, format="json")
+        check("POST /api/auth/resend-code/", r, 200)
+        u.refresh_from_db()
+        self.assertTrue(u.verification_code)
+
+        # 2d. Verify-email avec mauvais code -> 400
+        r = client2.post("/api/auth/verify-email/", {"email": "smoke@test.com", "code": "000000"}, format="json")
+        check("POST /api/auth/verify-email/ (mauvais code)", r, 400)
+
         # 3. GET /api/auth/me/ (Bearer) -> 200
         r = client.get("/api/auth/me/")
         check("GET /api/auth/me/", r, 200)

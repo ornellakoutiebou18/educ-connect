@@ -354,7 +354,7 @@ Plan (une étape à la fois → mémoire mise à jour → point utilisateur) :
 - [ ] 8.4 — Mot de passe oublié réel via SMTP/env.
 - [ ] 8.5 — Activer channels/WebSocket pour le chat temps réel (B7).
 - [ ] 8.6 — Brancher l'admin sur l'API réelle (A1) ou le retirer proprement.
-- [ ] 8.7 — Vérification email réelle (Step3/A4).
+- [x] 8.7 — Vérification email réelle (Step3/A4).
 - [ ] 8.8 — Fusion fix/stabilisation-app → main + tag de release.
 
 ### 8.1 — Réécriture du README (TERMINÉ)
@@ -375,3 +375,37 @@ Le `README.md` était encore le template Vite par défaut (« React + Vite… »
 Vérification : 169 lignes, structure Markdown valide (aucun séparateur `---` collé à un paragraphe → pas de titre setext parasite).
 
 Rendu 8.1 : README public à la hauteur du projet, reflète l'état réel et les limitations. Prêt pour 8.2 (CI).
+
+### 8.7 — Vérification email réelle (Step3/A4) (TERMINÉ)
+
+Workflow de vérification email entièrement câblé front↔back (remplace le bouchon honnête de la Phase 4/A4).
+
+- **Backend** (`apps/users`) :
+  - `User.verification_code` (CharField 6) + migration `0003_user_verification_code` (déjà appliquée `[X]`).
+  - `RegisterView` génère un code OTP à 6 chiffres, le stocke sur l'utilisateur et l'envoie par email (`send_mail`).
+  - `VerifyEmailView` (`POST /api/auth/verify-email/ {email, code}`) : vérifie le code, passe `statut_verification='verified'`, efface le code, renvoie `user`+`token`+`refresh` (connexion effective).
+  - `ResendCodeView` (`POST /api/auth/resend-code/ {email}`) : régénère un code et le renvoie par email (200 + `detail`).
+  - Routes `auth-verify-email` / `auth-resend-code` ajoutées dans `urls.py`.
+  - `LoginView` simplifié : login par email via `check_password` (indépendant d'`is_active`).
+
+- **Email config** (`settings.py`) : `EMAIL_BACKEND` configurable par env — `console` en dev (les codes s'affichent dans la console du serveur), SMTP en production si `DJANGO_EMAIL_HOST` est fourni (`EMAIL_HOST`/`EMAIL_PORT`/`EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD`/`EMAIL_USE_TLS`/`DEFAULT_FROM_EMAIL`). Prépare la rec 8.4 (forgot-password réel via SMTP).
+
+- **Frontend** :
+  - `src/config/api.js` : `ENDPOINTS.VERIFY_EMAIL` + `RESEND_CODE`.
+  - `src/services/realApi.js` + `mockApi.js` : `authApi.verifyEmail(email, code)` (stocke les tokens) + `authApi.resendCode(email)`.
+  - `src/store/authStore.js` : `register()` ne connecte plus (attente vérification) ; `verifyEmail(code)` connecte (`isAuthenticated` + `currentUser`) ; `resendCode(email)`.
+  - `src/pages/register-steps/Step2Informations.jsx` : appelle `register(data)` au « Continuer » (création du compte + envoi du code).
+  - `src/pages/register-steps/Step3Verification.jsx` : UI OTP réelle, sous-titre « Vérifiez votre boîte mail », bouton « Renvoyer » câblé sur `handleResend → resendCode`, validation via `verifyEmail`, puis redirection vers Step4.
+  - `src/pages/register-steps/Step4Confirmation.jsx` : messages « Email vérifié / Compte vérifié » (vert) au lieu de « en cours 24-48h ».
+  - `src/pages/auth/LoginPage.jsx` : nettoyage (mode « compte démo » retiré — `demoAccounts`/`login`/`mode`/`setMode` supprimés), bouton Google factice ajouté (alert « prochainement »).
+
+#### Corrections de bugs du WIP
+- Retrait de l'en-tête dupliqué dans `Step3Verification.jsx` (imports + `const steps` collés deux fois → parsing error / build cassé).
+- Rééquilibrage JSX : `</div>` manquant de la section email + commentaire JUSTIFICATIF restaurés.
+- `mockApi.resendCode` utilise son paramètre `email` (lint `no-unused-vars`).
+
+#### Vérifications
+- Backend : `manage.py check` → 0 issue. Smoke test étendu `apps.users.tests_smoke` → **24 contrôles, 0 échec** (+3 nouveaux : `POST /api/auth/verify-email/` 200, `POST /api/auth/resend-code/` 200, `POST /api/auth/verify-email/` mauvais code 400). Vérifie aussi `statut_verification=verified` + effacement du code + régénération au resend.
+- Frontend : `npm run lint` → **0 erreur, 5 warnings** (baseline inchangée). `npm run build` → ✓ 1855 modules, build OK (2.90s).
+
+Rendu 8.7 : vérification email réelle end-to-end fonctionnelle (register → code OTP → verify → connexion → Step4), renvoi de code câblé, login nettoyé, email configurable pour la prod. Reste **8.4** (forgot-password réel via SMTP) pour exploiter pleinement le backend email en prod.

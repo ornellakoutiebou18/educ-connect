@@ -24,7 +24,8 @@ const etablissements = [
 ───────────────────────────────────────── */
 function Step2Informations() {
   const navigate = useNavigate()
-  const { registrationData, setRegistrationData } = useAuthStore()
+  const { registrationData, setRegistrationData, register, authLoading, authError, clearError } = useAuthStore()
+  const [error, setError] = useState(null)
   
   const [form, setForm] = useState({
     prenom: registrationData.prenom || '', 
@@ -302,6 +303,17 @@ function Step2Informations() {
 
         </div>
 
+        {error && (
+          <div className="mt-4 p-3 bg-red-100 text-red-600 rounded-xl text-sm text-center">
+            {error}
+          </div>
+        )}
+        {authError && (
+          <div className="mt-4 p-3 bg-red-100 text-red-600 rounded-xl text-sm text-center">
+            {authError}
+          </div>
+        )}
+
         {/* ── BOUTONS BAS ──
             justify-between : Retour TOUJOURS à gauche, Continuer TOUJOURS à droite
         ── */}
@@ -313,8 +325,14 @@ function Step2Informations() {
             « Retour
           </Link>
           <button
-            onClick={() => {
-              setRegistrationData({
+            onClick={async () => {
+              clearError?.()
+              setError(null)
+              if (form.password !== form.confirmPassword) {
+                setError("Les mots de passe ne correspondent pas.")
+                return
+              }
+              const data = {
                 prenom: form.prenom,
                 nom: form.nom,
                 email: form.email,
@@ -322,20 +340,26 @@ function Step2Informations() {
                 password: form.password,
                 password2: form.confirmPassword,
                 institution: form.etablissement,
-              })
-              navigate('/register/verification')
+              }
+              setRegistrationData(data)
+              try {
+                await register(data)
+                navigate('/register/verification')
+              } catch (err) {
+                setError(err.message || "Erreur lors de l'inscription")
+              }
             }}
-            disabled={!form.acceptTerms}
+            disabled={!form.acceptTerms || authLoading}
             className={`
               flex-1 sm:flex-none sm:w-48 md:w-60 lg:w-64
               py-2.5 sm:py-3 rounded-xl font-semibold
               text-xs sm:text-sm text-white transition
-              ${form.acceptTerms
+              ${form.acceptTerms && !authLoading
                 ? 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 cursor-pointer'
                 : 'bg-blue-300 cursor-not-allowed'}
             `}
           >
-            Continuer →
+            {authLoading ? 'Chargement...' : 'Continuer →'}
           </button>
         </div>
 

@@ -6,6 +6,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
+from django.core.mail import send_mail
+from django.conf import settings
+import random
 
 from .models import User
 from .serializers import UserSerializer, RegisterSerializer, UserUpdateSerializer
@@ -23,6 +26,20 @@ class RegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        
+        # Générer et envoyer le code de vérification
+        code = str(random.randint(100000, 999999))
+        user.verification_code = code
+        user.save()
+        
+        send_mail(
+            'Code de vérification EduConnect',
+            f'Votre code de vérification est : {code}',
+            getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf'),
+            [user.email],
+            fail_silently=False,
+        )
+
         refresh = RefreshToken.for_user(user)
         return Response({
             'user': UserSerializer(user).data,
@@ -54,12 +71,13 @@ class LoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        user = authenticate(request, username=user_obj.username, password=password)
-        if not user:
+        if not user_obj.check_password(password):
             return Response(
                 {'detail': 'Email ou mot de passe incorrect.'},
                 status=status.HTTP_401_UNAUTHORIZED
             )
+            
+        user = user_obj
 
         refresh = RefreshToken.for_user(user)
         return Response({
@@ -67,6 +85,77 @@ class LoginView(APIView):
             'token': str(refresh.access_token),
             'refresh': str(refresh),
         })
+
+class VerifyEmailView(APIView):
+    """POST /api/auth/verify-email/ — Vérifier le code OTP reçu par email"""
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email', '').strip()
+        code = request.data.get('code', '').strip()
+
+        if not email or not code:
+            return Response(
+                {'detail': 'Email et code requis.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            return Response(
+                {'detail': 'Utilisateur introuvable.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if user.verification_code != code:
+            return Response(
+                {'detail': 'Code de vérification incorrect.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Code correct, on passe en vérifié
+        user.statut_verification = 'verified'
+        user.verification_code = ''
+        user.save()
+
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            'user': UserSerializer(user).data,
+            'token': str(refresh.access_token),
+            'refresh': str(refresh),
+        })
+
+
+class ResendCodeView(APIView):
+    """POST /api/auth/resend-code/ — Renvoyer un code de vérification par email."""
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email', '').strip()
+        if not email:
+            return Response(
+                {'detail': 'Email requis.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            return Response(
+                {'detail': 'Utilisateur introuvable.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        code = str(random.randint(100000, 999999))
+        user.verification_code = code
+        user.save()
+        send_mail(
+            'Code de vérification EduConnect',
+            f'Votre code de vérification est : {code}',
+            getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf'),
+            [user.email],
+            fail_silently=False,
+        )
+        return Response({'detail': 'Un nouveau code a été envoyé.'})
 
 
 class MeView(generics.RetrieveUpdateAPIView):
