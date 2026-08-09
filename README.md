@@ -82,7 +82,7 @@ Vérifications utiles :
 
 ```bash
 python manage.py check             # 0 issue attendue
-python manage.py test apps.users.tests_smoke   # smoke test e2e (21 contrôles)
+python manage.py test apps.users.tests_smoke   # smoke test e2e (30 contrôles)
 ```
 
 ### 2. Frontend (Vite)
@@ -134,8 +134,10 @@ npm run lint      # ESLint — 0 erreur attendue
 npm run build     # build Vite (1855 modules)
 
 # Backend
-python manage.py test apps.users.tests_smoke   # smoke test e2e (21 contrôles, 0 échec)
+python manage.py test apps.users.tests_smoke   # smoke test e2e (30 contrôles, 0 échec)
 ```
+
+Une **CI GitHub Actions** (`.github/workflows/ci.yml`) tourne automatiquement ces contrôles sur tout push/PR vers `main` et `fix/stabilisation-app` : job frontend (`npm ci` + `lint` + `build`) et job backend (`pip install` + `check` + `migrate` + `test`).
 
 ---
 

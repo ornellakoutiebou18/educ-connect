@@ -348,8 +348,8 @@ Rendu Phase 7 : config de déploiement complète dans le repo, backend prêt pou
 Suite à l'audit final (cf. bilan ci-dessus), mise en œuvre des recommandations **hors déploiement**. Le déploiement Vercel/Render reste à la charge de l'utilisateur (dashboards).
 
 Plan (une étape à la fois → mémoire mise à jour → point utilisateur) :
-- [ ] 8.1 — Réécrire le README.md (objectif, architecture, lancement, env, déploiement, limitations).
-- [ ] 8.2 — CI GitHub Actions (lint+build frontend, test backend).
+- [x] 8.1 — Réécrire le README.md (objectif, architecture, lancement, env, déploiement, limitations).
+- [x] 8.2 — CI GitHub Actions (lint+build frontend, test backend).
 - [ ] 8.3 — Compléter les tests (frontend RTL + unitaires realApi/authStore).
 - [x] 8.4 — Mot de passe oublié réel via SMTP/env.
 - [ ] 8.5 — Activer channels/WebSocket pour le chat temps réel (B7).
@@ -434,3 +434,18 @@ Remplace le stub forgot-password de la Phase 2 par un vrai flux de réinitialisa
 - Frontend : `npm run lint` → **0 erreur, 5 warnings** (baseline inchangée). `npm run build` → ✓ build OK (4.14s, 1855 modules).
 
 Rendu 8.4 : mot de passe oublié réel end-to-end (forgot → email reset → ResetPasswordPage → nouveau mdp → login), secure (pas de fuite d'emails), tokens à usage unique avec expiry, email configurable via env (console en dev, SMTP en prod). Côté prod, il faut fournir `DJANGO_EMAIL_HOST` et `FRONTEND_URL` côté Render pour que les emails partent réellement.
+
+### 8.2 — CI GitHub Actions (TERMINÉ)
+
+Workflow GitHub Actions (`.github/workflows/ci.yml`) déclenché sur `push` et `pull_request` vers `main` + `fix/stabilisation-app`. Deux jobs parallèles :
+
+- **Frontend** (`ubuntu-latest`, Node 20, cache `npm`) : `actions/checkout` → `setup-node` (Node 20 + cache npm) → `npm ci` → `npm run lint` → `npm run build`.
+- **Backend** (`ubuntu-latest`, Python 3.13, cache `pip`, `working-directory: backend`, `DJANGO_SETTINGS_MODULE=config.educonnect_backend.settings`, `DJANGO_DEBUG=True`) : `actions/checkout` → `setup-python` (Python 3.13 + cache pip sur `requirements.txt`) → `pip install -r requirements.txt` → `manage.py check` → `manage.py migrate --noinput` → `manage.py test apps.users.tests_smoke --noinput`.
+
+Cohérence vérifiée : `manage.py` utilise `config.educonnect_backend.settings` (matching le `DJANGO_SETTINGS_MODULE` de la CI) ; `requirements.txt` contient Django/DRF/SimpleJWT + gunicorn/whitenoise/whitenoise ; `package.json` scripts `dev/build/lint/preview` ; `backend/runtime.txt` = `python-3.13.7`.
+
+#### Vérifications
+- YAML du workflow validé (parsing `yaml.safe_load` → 2 jobs `frontend`/`backend`, 5 + 6 steps, `working-directory: backend`, triggers `push`/`pull_request`).
+- Pas de `dist/` ni venv trackés (`.gitignore`). Le workflow n'invente pas de nouvelle commande : il rejoue exactement les vérifications locales (`npm run lint`, `npm run build`, `manage.py check/migrate/test`).
+
+Rendu 8.2 : CI continue opérationnelle — lint + build frontend + check + migrate + smoke test backend tournent à chaque push/PR. Sécurise la qualité avant fusion en main (rec 8.8).
