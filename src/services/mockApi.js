@@ -123,9 +123,16 @@ export const authMockApi = {
   // Mot de passe oublié (simulé)
   forgotPassword: async (email) => {
     await delay(MOCK_DELAY.medium)
-    const user = mockUsers.find(u => u.email === email)
-    if (!user) throw new Error('Aucun compte associé à cet email')
+    // Sécurisé : ne révèle pas si l'email existe (comme l'API réelle).
     return { success: true, message: `Un email de réinitialisation a été envoyé à ${email}` }
+  },
+
+  // Réinitialisation du mot de passe via token (simulé)
+  resetPassword: async (token, password, password2) => {
+    await delay(MOCK_DELAY.long)
+    if (!token) throw new Error('Lien de réinitialisation invalide')
+    if (password !== password2) throw new Error('Les mots de passe ne correspondent pas')
+    return { detail: 'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.' }
   },
 }
 

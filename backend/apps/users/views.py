@@ -7,9 +7,11 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.core.mail import send_mail
 from django.conf import settings
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 import random
 
-from .models import User
+from .models import User, PasswordResetToken
 from .serializers import UserSerializer, RegisterSerializer, UserUpdateSerializer
 
 
@@ -210,10 +212,11 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class ForgotPasswordView(APIView):
-    """POST /api/auth/forgot-password/ — Demande de réinitialisation (stub).
+    """POST /api/auth/forgot-password/ — Demande de réinitialisation.
 
-    NOTE: l'envoi d'email n'est pas encore branché ; on renvoie 200 sans
-    révéler si l'email existe (sécurité). À compléter au déploiement.
+    Génère un token à usage unique (valide 1h) et envoie un email contenant
+    le lien de réinitialisation. Renvoie toujours 200 sans révéler si
+    l'email existe (sécurité — ne fuite pas la liste des comptes).
     """
     permission_classes = [permissions.AllowAny]
 
@@ -224,8 +227,83 @@ class ForgotPasswordView(APIView):
                 {'detail': 'Email requis.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        # TODO(déploiement): générer un token + envoyer un email de reset.
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            user = None
+        if user is not None:
+            token = PasswordResetToken.create_for(user)
+            frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173')
+            reset_link = f"{frontend_url}/reset-password?token={token.token}"
+            send_mail(
+                'Réinitialisation de votre mot de passe EduConnect',
+                f"Bonjour,\n\nPour réinitialiser votre mot de passe, cliquez sur le lien "
+                f"suivant (valide 1 heure) :\n{reset_link}\n\nSi vous n'êtes pas à "
+                f"l'origine de cette demande, ignorez cet email.",
+                getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf'),
+                [user.email],
+                fail_silently=True,
+            )
         return Response(
             {'detail': 'Si cet email existe, un lien de réinitialisation a été envoyé.'},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ResetPasswordView(APIView):
+    """POST /api/auth/reset-password/ — Réinitialiser le mot de passe via token.
+
+    Corps attendu : {token, password, password2}.
+    Le token doit être valide (non utilisé, non expiré).
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        token_value = request.data.get('token', '').strip()
+        password = request.data.get('password', '')
+        password2 = request.data.get('password2', '')
+
+        if not token_value or not password or not password2:
+            return Response(
+                {'detail': 'Token, password et password2 sont requis.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if password != password2:
+            return Response(
+                {'detail': 'Les mots de passe ne correspondent pas.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            token_obj = PasswordResetToken.objects.get(token=token_value)
+        except (PasswordResetToken.DoesNotExist, ValueError, DjangoValidationError):
+            return Response(
+                {'detail': 'Lien de réinitialisation invalide.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not token_obj.is_valid():
+            return Response(
+                {'detail': 'Ce lien de réinitialisation a expiré ou a déjà été utilisé.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            validate_password(password, user=token_obj.user)
+        except DjangoValidationError as exc:
+            return Response(
+                {'detail': '; '.join(exc.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = token_obj.user
+        user.set_password(password)
+        user.save()
+        token_obj.used = True
+        token_obj.save()
+
+        return Response(
+            {'detail': 'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.'},
             status=status.HTTP_200_OK,
         )

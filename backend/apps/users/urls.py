@@ -15,6 +15,7 @@ auth_urlpatterns = [
     path('logout/',   views.LogoutView.as_view(),    name='auth-logout'),
     path('me/',       views.MeView.as_view(),        name='auth-me'),
     path('forgot-password/', views.ForgotPasswordView.as_view(), name='auth-forgot-password'),
+    path('reset-password/', views.ResetPasswordView.as_view(), name='auth-reset-password'),
 ]
 
 urlpatterns = [

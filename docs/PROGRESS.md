@@ -351,7 +351,7 @@ Plan (une étape à la fois → mémoire mise à jour → point utilisateur) :
 - [ ] 8.1 — Réécrire le README.md (objectif, architecture, lancement, env, déploiement, limitations).
 - [ ] 8.2 — CI GitHub Actions (lint+build frontend, test backend).
 - [ ] 8.3 — Compléter les tests (frontend RTL + unitaires realApi/authStore).
-- [ ] 8.4 — Mot de passe oublié réel via SMTP/env.
+- [x] 8.4 — Mot de passe oublié réel via SMTP/env.
 - [ ] 8.5 — Activer channels/WebSocket pour le chat temps réel (B7).
 - [ ] 8.6 — Brancher l'admin sur l'API réelle (A1) ou le retirer proprement.
 - [x] 8.7 — Vérification email réelle (Step3/A4).
@@ -409,3 +409,28 @@ Workflow de vérification email entièrement câblé front↔back (remplace le b
 - Frontend : `npm run lint` → **0 erreur, 5 warnings** (baseline inchangée). `npm run build` → ✓ 1855 modules, build OK (2.90s).
 
 Rendu 8.7 : vérification email réelle end-to-end fonctionnelle (register → code OTP → verify → connexion → Step4), renvoi de code câblé, login nettoyé, email configurable pour la prod. Reste **8.4** (forgot-password réel via SMTP) pour exploiter pleinement le backend email en prod.
+
+### 8.4 — Mot de passe oublié réel via SMTP/env (TERMINÉ)
+
+Remplace le stub forgot-password de la Phase 2 par un vrai flux de réinitialisation par email.
+
+- **Backend** (`apps/users`) :
+  - Nouveau modèle `PasswordResetToken` (FK user, `token` UUID unique/indexé, `created_at`, `expires_at` (1h), `used`) + migration `0004_passwordresettoken` (appliquée `[X]`). Helper `create_for(user)` (invalide les anciens tokens) et `is_valid()`.
+  - `ForgotPasswordView` réel (seconde passe) : si l'email existe, génère un token (via `PasswordResetToken.create_for`) et envoie un email avec le lien `${FRONTEND_URL}/reset-password?token=...`. Renvoie **toujours 200** sans révéler si l'email existe (sécurité). `fail_silently=True` pour ne pas crasher si SMTP absent.
+  - `ResetPasswordView` (`POST /api/auth/reset-password/ {token, password, password2}`) : validation du token (existe, non utilisé, non expiré), `password == password2`, `validate_password` (politique Django), puis `set_password` + marque le token `used`. Gère les tokens invalides (UUID malformé → `ValidationError` catché), déjà utilisés, expirés (`is_valid()`).
+  - Route `auth-reset-password` dans `urls.py`.
+  - `settings.py` : `FRONTEND_URL` configurable (`os.environ.get('FRONTEND_URL', 'http://localhost:5173')`) pour construire les liens en prod. Réutilise le backend email de 8.7 (console en dev, SMTP si `DJANGO_EMAIL_HOST` fourni).
+
+- **Frontend** :
+  - `ENDPOINTS.RESET_PASSWORD` + `ROUTES.RESET_PASSWORD ('/reset-password')`.
+  - `authApi.resetPassword(token, password, password2)` (réel + mock). Mock `forgotPassword` sécurisé (ne révèle plus si l'email existe, comme l'API réelle).
+  - Nouvelle page `ResetPasswordPage.jsx` (route publique) : lit `token` via `useSearchParams`, champs password + confirm (show/hide + `minLength=8`), validation front, success → message + lien login, erreur → message, lien sans token → page « lien invalide » + redirection forgot. Style cohérent avec `ForgotPasswordPage` (`AuthLayout` sombre).
+  - `App.jsx` : import + route publique `RESET_PASSWORD`. `ForgotPasswordPage` inchangé (affichait déjà le succès « Email envoyé »).
+
+- **README.md** : limitations mises à jour — vérification email réelle (n'est plus un bouchon) et mot de passe oublié réel (SMTP en prod, console en dev).
+
+#### Vérifications
+- Backend : `manage.py check` → 0 issue. `makemigrations --check --dry-run` → « No changes detected ». Migration `0004` appliquée `[X]`. Smoke test étendu → **30 contrôles, 0 échec** (+6 nouveaux : `POST /api/auth/reset-password/` 200, login nouveau mdp 200, login ancien mdp 401, reset token réutilisé 400, reset token invalide 400, reset mismatch 400). Vérifie que `set_password` change réellement le mot de passe (ancien → 401).
+- Frontend : `npm run lint` → **0 erreur, 5 warnings** (baseline inchangée). `npm run build` → ✓ build OK (4.14s, 1855 modules).
+
+Rendu 8.4 : mot de passe oublié réel end-to-end (forgot → email reset → ResetPasswordPage → nouveau mdp → login), secure (pas de fuite d'emails), tokens à usage unique avec expiry, email configurable via env (console en dev, SMTP en prod). Côté prod, il faut fournir `DJANGO_EMAIL_HOST` et `FRONTEND_URL` côté Render pour que les emails partent réellement.

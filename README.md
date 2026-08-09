@@ -117,6 +117,12 @@ Copier les `.env.example` en `.env` / `.env.local` puis ajuster. **Sans variable
 | `DJANGO_ALLOWED_HOSTS` | `educonnect-backend.onrender.com` | Hôtes autorisés (séparés par virgule) |
 | `DJANGO_CORS_ORIGINS` | `https://educonnect.vercel.app` | Origines frontend autorisées (séparées par virgule) |
 | `DB_PATH` | `/var/data/db.sqlite3` | À définir **uniquement** si disque persistant Render monté (plan Starter+) |
+| `FRONTEND_URL` | `https://educonnect.vercel.app` | URL du frontend (pour les liens de reset-password dans les emails, défaut `http://localhost:5173`) |
+| `DJANGO_EMAIL_HOST` | `smtp.gmail.com` | Si défini, bascule le backend email en SMTP (sinon `console` : les emails s'affichent dans la console du serveur) |
+| `DJANGO_EMAIL_PORT` | `587` | Port SMTP (défaut `587`) |
+| `DJANGO_EMAIL_HOST_USER` | `user@gmail.com` | Identifiant SMTP |
+| `DJANGO_EMAIL_HOST_PASSWORD` | `motdepasse_app` | Mot de passe SMTP (utiliser un mot de passe d'application) |
+| `DJANGO_DEFAULT_FROM_EMAIL` | `noreply@educonnect.bf` | Expéditeur des emails (défaut `noreply@educonnect.bf`) |
 
 ---
 
@@ -149,8 +155,8 @@ Voir le détail courant dans `docs/PROGRESS.md` (Phase 7).
 
 - **Espace admin** : 100% données mockées (bannière « Mode démo » affichée).
 - **Chat temps réel** : WebSocket (`Django Channels`) **non activé** — le chat fonctionne en HTTP REST (polling). `WEBSOCKET_SPEC.md` décrit la cible future.
-- **Vérification email (Step3 inscription)** : bouchon honnête (la vérification réelle n'est pas encore branchée backend).
-- **Mot de passe oublié** : endpoint stub (renvoie 200 sans fuite d'email) — l'envoi réel par SMTP n'est pas encore configuré.
+- **Vérification email (Step3 inscription)** : réelle (code OTP à 6 chiffres envoyé par email à l'inscription, vérifié via `/auth/verify-email/`). En dev, les codes s'affichent dans la console du serveur (backend email `console`) ; en prod, il faut configurer le backend SMTP (cf. variables ci-dessous).
+- **Mot de passe oublié** : réel — `/auth/forgot-password/` génère un token à usage unique (1h) et envoie un email avec le lien `/reset-password?token=...` ; `/auth/reset-password/` valide le token et change le mot de passe. En prod, nécessite `DJANGO_EMAIL_HOST` et `FRONTEND_URL` configurés ; en dev, le lien s'affiche dans la console du serveur.
 
 ---
 

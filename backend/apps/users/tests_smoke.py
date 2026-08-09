@@ -15,12 +15,13 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.users.models import User
+from apps.users.models import User, PasswordResetToken
 from apps.school_pub.models import Etablissement
 from apps.events.models import Event
 from apps.notifications.models import Notification
 
 PASSWORD = "Str0ngP@ssw0rd9!"
+NEW_PASSWORD = "N3wP@ssw0rd!99"
 REPORT_PATH = r"C:/tmp/educonnect_smoke.txt"
 
 
@@ -172,6 +173,46 @@ class EduConnectSmokeTest(TestCase):
         # 14. POST /api/auth/forgot-password/ (AllowAny) -> 200 stub
         r = client2.post("/api/auth/forgot-password/", {"email": "smoke@test.com"}, format="json")
         check("POST /api/auth/forgot-password/", r, 200)
+
+        # 14b. POST /api/auth/reset-password/ via token -> 200, mot de passe change
+        reset_token = PasswordResetToken.objects.filter(
+            user__email="smoke@test.com", used=False
+        ).first()
+        self.assertIsNotNone(reset_token, "Aucun token de reset généré")
+        r = client2.post("/api/auth/reset-password/", {
+            "token": str(reset_token.token),
+            "password": NEW_PASSWORD,
+            "password2": NEW_PASSWORD,
+        }, format="json")
+        check("POST /api/auth/reset-password/", r, 200)
+
+        # 14c. Login avec le nouveau mot de passe -> 200
+        client_reset = APIClient()
+        r = client_reset.post("/api/auth/login/", {"email": "smoke@test.com", "password": NEW_PASSWORD}, format="json")
+        check("POST /api/auth/login/ (new password)", r, 200)
+
+        # 14d. Login avec l'ancien mot de passe -> 401 (vraiment change)
+        r = client_reset.post("/api/auth/login/", {"email": "smoke@test.com", "password": PASSWORD}, format="json")
+        check("POST /api/auth/login/ (old password)", r, 401)
+
+        # 14e. Reset un token deja utilise -> 400
+        r = client2.post("/api/auth/reset-password/", {
+            "token": str(reset_token.token), "password": NEW_PASSWORD, "password2": NEW_PASSWORD,
+        }, format="json")
+        check("POST /api/auth/reset-password/ (token reuse)", r, 400)
+
+        # 14f. Reset token invalide -> 400
+        r = client2.post("/api/auth/reset-password/", {
+            "token": "not-a-valid-uuid", "password": NEW_PASSWORD, "password2": NEW_PASSWORD,
+        }, format="json")
+        check("POST /api/auth/reset-password/ (token invalide)", r, 400)
+
+        # 14g. Reset password mismatch -> 400
+        r2 = PasswordResetToken.create_for(User.objects.get(email="smoke@test.com"))
+        r = client2.post("/api/auth/reset-password/", {
+            "token": str(r2.token), "password": NEW_PASSWORD, "password2": "different",
+        }, format="json")
+        check("POST /api/auth/reset-password/ (mismatch)", r, 400)
 
         # 15. POST /api/auth/logout/ (Bearer + refresh) -> 200 (blacklist)
         r = client2.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")

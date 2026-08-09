@@ -75,10 +75,14 @@ export const authRealApi = {
     }
     return res.data;
   },
-  forgotPassword: async (email) => {
-    const res = await apiClient.post(ENDPOINTS.FORGOT, { email });
-    return res.data;
-  },
+ forgotPassword: async (email) => {
+   const res = await apiClient.post(ENDPOINTS.FORGOT, { email });
+   return res.data;
+ },
+ resetPassword: async (token, password, password2) => {
+   const res = await apiClient.post(ENDPOINTS.RESET_PASSWORD, { token, password, password2 });
+   return res.data;
+ },
  verifyEmail: async (email, code) => {
    const res = await apiClient.post(ENDPOINTS.VERIFY_EMAIL, { email, code });
    if (res.data.token) {

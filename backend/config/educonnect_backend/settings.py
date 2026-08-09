@@ -181,6 +181,9 @@ else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
     DEFAULT_FROM_EMAIL = 'noreply@educonnect.bf'
 
+# URL du frontend (pour construire les liens de réinitialisation de mot de passe en prod).
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
+
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),

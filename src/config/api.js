@@ -25,6 +25,7 @@ export const ENDPOINTS = {
   RESEND_CODE: '/auth/resend-code/',
   ME:       '/auth/me/',
   FORGOT:   '/auth/forgot-password/',
+  RESET_PASSWORD: '/auth/reset-password/',
 
   // Users
   USERS:        '/users/',
