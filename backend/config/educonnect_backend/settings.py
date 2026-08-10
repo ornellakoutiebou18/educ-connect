@@ -44,6 +44,8 @@ ALLOWED_HOSTS = _allowed_hosts
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',  # Serveur ASGI (remplace runserver pour les WebSockets)
+    'channels',  # Django Channels (chat temps reel)
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -98,6 +100,23 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.educonnect_backend.wsgi.application'
+ASGI_APPLICATION = 'config.educonnect_backend.asgi.application'
+
+# Django Channels — channel layer pour le chat temps reel.
+# En dev local : InMemoryChannelLayer (pas de Redis requis, single-process).
+# En prod : si DJANGO_REDIS_URL est fourni (Render Redis), on bascule sur Redis.
+_REDIS_URL = os.environ.get('DJANGO_REDIS_URL')
+if _REDIS_URL:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {'hosts': [_REDIS_URL]},
+        }
+    }
+else:
+    CHANNEL_LAYERS = {
+        'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}
+    }
 
 
 # Database

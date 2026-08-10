@@ -10,3 +10,7 @@ tzdata==2026.1
 # Deploiement production (Render)
 gunicorn==23.0.0
 whitenoise==6.9.0
+# Chat temps reel (Django Channels)
+channels==4.3.2
+daphne==4.2.3
+channels-redis==4.3.0

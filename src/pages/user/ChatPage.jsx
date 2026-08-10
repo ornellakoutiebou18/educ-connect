@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import ConversationList from '../../components/chat/ConversationList'
 import MessageBubble from '../../components/chat/MessageBubble'
 import ChatInput from '../../components/chat/ChatInput'
+import { useChatWebSocket } from '../../hooks/useChatWebSocket'
 
 export default function ChatPage() {
   const {
@@ -14,9 +15,14 @@ export default function ChatPage() {
     invitations,
     messages,
     activeContactId,
+    typingContact,
+    isAuthenticated,
     fetchInitialData,
     selectContact,
-    sendMessage
+    sendMessage,
+    appendMessage,
+    setTyping,
+    markReadLocally,
   } = useAuthStore()
 
   const [searchQuery, setSearchQuery] = useState('')
@@ -36,6 +42,47 @@ export default function ChatPage() {
   }, [messages])
 
   const currentUserId = user?.id || 'user_alima'
+
+  // ── Connexion WebSocket temps reel (chat) ──
+  const handleIncomingMessage = (msg) => {
+    // Mappe le payload backend sur la forme attendue par MessageBubble
+    const normalized = {
+      id: msg.id,
+      senderId: msg.senderId,
+      receiverId: msg.receiverId,
+      content: msg.content || msg.contenu || '',
+      contenu: msg.contenu,
+      timestamp: msg.timestamp || (msg.date ? new Date(msg.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''),
+      date: msg.date,
+      status: msg.status || 'sent',
+    }
+    appendMessage(normalized)
+    // Recharge l'historique de la conversation active si ce message la concerne
+    if (activeContactId && (msg.senderId === activeContactId || msg.receiverId === activeContactId)) {
+      // Marquer comme lu si le message vient du contact actif (recu)
+      if (msg.senderId === activeContactId) {
+        wsSend({ type: 'chat.mark_read', contact_id: activeContactId })
+        markReadLocally(activeContactId)
+      }
+    }
+  }
+
+  const handleStatus = (data) => {
+    if (data.type === 'chat.status' && data.statut === 'read') {
+      markReadLocally(data.contact_id)
+    }
+  }
+
+  const handleTyping = (data) => {
+    if (data.contact_id) setTyping(data.is_typing ? data.contact_id : null)
+  }
+
+  const { send: wsSend, wsConnected } = useChatWebSocket({
+    onMessage: handleIncomingMessage,
+    onStatus: handleStatus,
+    onTyping: handleTyping,
+    isAuthenticated,
+  })
 
   // Get users who have an ACCEPTED invitation with the current user
   const chatContacts = users.filter((u) => {
@@ -67,7 +114,16 @@ export default function ChatPage() {
 
   // Handle sending a message
   const handleSendMessage = (text) => {
-    sendMessage(text);
+    // Envoi temps reel via WebSocket (le consumer persiste + diffuse aux 2 interlocuteurs).
+    const sent = wsSend({
+      type: 'chat.send',
+      destinataire_id: activeContactId,
+      contenu: text,
+    })
+    if (!sent) {
+      // Fallback REST si le WS n'est pas connecte
+      sendMessage(text)
+    }
   };
 
   // Helper to format messages preview
@@ -148,6 +204,8 @@ export default function ChatPage() {
                       <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" />
                       En ligne
                     </p>
+                    {/* Indicateur connexion temps reel */}
+                    <span className={`text-[9px] font-bold ${wsConnected ? "text-emerald-500" : "text-slate-400"}`}>{wsConnected ? "● temps reel" : "○ hors-ligne"}</span>
                   </div>
                 </div>
 
@@ -178,6 +236,18 @@ export default function ChatPage() {
                     isMe={msg.senderId === currentUserId}
                   />
                 ))}
+
+                {/* Indicateur "en train d'ecrire" (temps reel) */}
+                {typingContact === activeContactId && (
+                  <div className="flex items-center gap-2 text-slate-400 text-xs italic px-2">
+                    <span className="flex gap-1">
+                      <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </span>
+                    ecrit...
+                  </div>
+                )}
                 <div ref={messagesEndRef} />
               </div>
 

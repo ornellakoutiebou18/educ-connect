@@ -154,18 +154,58 @@ export const eventsRealApi = {
   },
 };
 
+// -- Adaptateurs backend -> frontend pour le chat (normalisation des formes) --
+const adaptChatUser = (u) => ({
+  id: u.id,
+  username: u.username,
+  name: (u.first_name || u.prenom || '') + ' ' + (u.last_name || u.nom || ''),
+  prenom: u.first_name || u.prenom || '',
+  nom: u.last_name || u.nom || '',
+  role: u.role,
+  avatar: u.avatar_initiale || (u.first_name ? u.first_name[0].toUpperCase() : 'U'),
+  avatarColor: u.avatar_color || 'from-blue-600 to-indigo-600',
+  institution: u.institution || '',
+  domain: u.domain || '',
+  location: u.location || '',
+  email: u.email,
+  telephone: u.telephone || '',
+  bio: u.bio || '',
+})
+
+const adaptInvitation = (inv) => ({
+  id: inv.id,
+  status: inv.statut === 'acceptee' ? 'accepted' : inv.statut === 'refusee' ? 'declined' : 'pending',
+  statut: inv.statut,
+  senderId: inv.sender && inv.sender.id,
+  receiverId: inv.receiver && inv.receiver.id,
+  sender: inv.sender,
+  receiver: inv.receiver,
+  message: inv.message || '',
+  date: inv.date,
+})
+
+const adaptMessage = (m) => ({
+  id: m.id,
+  senderId: m.sender && m.sender.id,
+  content: m.contenu || m.content || '',
+  contenu: m.contenu,
+  timestamp: m.date ? new Date(m.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+  date: m.date ? new Date(m.date).toLocaleDateString('fr-FR') : '',
+  status: m.est_lu ? 'read' : 'sent',
+})
+
 export const chatRealApi = {
   getUsers: async () => {
     const res = await apiClient.get(ENDPOINTS.USERS);
-    return res.data;
+    return res.data.map(adaptChatUser);
   },
   getInvitations: async () => {
     const res = await apiClient.get(ENDPOINTS.CHAT_INVITATIONS);
-    return res.data;
+    return res.data.map(adaptInvitation);
   },
   sendInvitation: async (receiverId, message) => {
     const res = await apiClient.post(ENDPOINTS.CHAT_INVITATIONS, { receiver_id: receiverId, message });
-    return res.data;
+    return adaptInvitation(res.data);
   },
   respondToInvitation: async (invitationId, status) => {
     const res = await apiClient.post(ENDPOINTS.CHAT_INVITATION_RESPOND(invitationId), { statut: status });
@@ -181,7 +221,7 @@ export const chatRealApi = {
     if (!conv) return [];
     
     const msgsRes = await apiClient.get(ENDPOINTS.CHAT_MESSAGES(conv.id));
-    return msgsRes.data;
+    return msgsRes.data.map(adaptMessage);
   },
   sendMessage: async (contactId, content) => {
     const res = await apiClient.get(ENDPOINTS.CHAT_CONVERSATIONS);
@@ -190,7 +230,7 @@ export const chatRealApi = {
     if (!conv) throw new Error("Conversation non trouvée");
 
     const msgRes = await apiClient.post(ENDPOINTS.CHAT_MESSAGES(conv.id), { contenu: content });
-    return msgRes.data;
+    return adaptMessage(msgRes.data);
   },
   getCurrentUser: async () => {
     const res = await apiClient.get(ENDPOINTS.ME);

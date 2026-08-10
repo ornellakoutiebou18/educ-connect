@@ -6,9 +6,10 @@ services:
     runtime: python
     rootDir: backend
     plan: free
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-    startCommand: gunicorn config.educonnect_backend.wsgi:application --workers 1 --log-file -
-    healthCheckPath: /api/health/
+   buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
+    # daphne (serveur ASGI) requis pour les WebSockets (chat temps reel Django Channels)
+    startCommand: daphne -b 0.0.0.0 -p $PORT config.educonnect_backend.asgi:application
+   healthCheckPath: /api/health/
     autoDeploy: true
     envVars:
       - key: PYTHON_VERSION

@@ -7,10 +7,26 @@ For more information on this file, see
 https://docs.djangoproject.com/en/6.0/howto/deployment/asgi/
 """
 
+# Django Channels : ProtocolTypeRouter (HTTP + WebSocket).
+# Le middleware JWT (apps.chat.middleware.JwtAuthMiddleware) decode le token
+# passe en query string (?token=<access>) et injecte scope['user'].
 import os
 
+from channels.routing import ProtocolTypeRouter, URLRouter
 from django.core.asgi import get_asgi_application
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.educonnect_backend.settings')
+from apps.chat.middleware import JwtAuthMiddleware
+from apps.chat.routing import websocket_urlpatterns
 
-application = get_asgi_application()
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.educonnect_backend.settings")
+
+django_asgi_app = get_asgi_application()
+
+application = ProtocolTypeRouter(
+    {
+        "http": django_asgi_app,
+        "websocket": JwtAuthMiddleware(
+            URLRouter(websocket_urlpatterns)
+        ),
+    }
+)

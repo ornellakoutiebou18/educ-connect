@@ -275,6 +275,23 @@ export const useAuthStore = create((set, get) => ({
       console.error('Failed to refetch messages', err);
     }
   },
+
+  // ─────── Real-time chat (WebSocket) ───────
+  typingContact: null,
+
+  appendMessage: (msg) => set((state) => {
+    // Dedupe par id (le consumer echo le message a l'expediteur aussi)
+    if (state.messages.some((m) => String(m.id) === String(msg.id))) return {};
+    return { messages: [...state.messages, msg] };
+  }),
+
+  setTyping: (contactId) => set({ typingContact: contactId }),
+
+  markReadLocally: (contactId) => set((state) => ({
+    messages: state.messages.map((m) =>
+      m.senderId === contactId ? { ...m, status: 'read' } : m
+    ),
+  })),
 }));
 
 // Setup window listener for simulated message auto-replies

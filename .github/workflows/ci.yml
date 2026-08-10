@@ -60,4 +60,4 @@ jobs:
         run: python manage.py migrate --noinput
 
       - name: Smoke test end-to-end
-        run: python manage.py test apps.users.tests_smoke --noinput
+        run: python manage.py test apps.users.tests_smoke apps.chat.tests_ws --noinput
