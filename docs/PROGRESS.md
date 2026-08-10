@@ -352,7 +352,7 @@ Plan (une étape à la fois → mémoire mise à jour → point utilisateur) :
 - [x] 8.2 — CI GitHub Actions (lint+build frontend, test backend).
 - [ ] 8.3 — Compléter les tests (frontend RTL + unitaires realApi/authStore).
 - [x] 8.4 — Mot de passe oublié réel via SMTP/env.
-- [ ] 8.5 — Activer channels/WebSocket pour le chat temps réel (B7).
+- [x] 8.5 — Activer channels/WebSocket pour le chat temps réel (B7).
 - [ ] 8.6 — Brancher l'admin sur l'API réelle (A1) ou le retirer proprement.
 - [x] 8.7 — Vérification email réelle (Step3/A4).
 - [ ] 8.8 — Fusion fix/stabilisation-app → main + tag de release.
@@ -449,3 +449,59 @@ Cohérence vérifiée : `manage.py` utilise `config.educonnect_backend.settings`
 - Pas de `dist/` ni venv trackés (`.gitignore`). Le workflow n'invente pas de nouvelle commande : il rejoue exactement les vérifications locales (`npm run lint`, `npm run build`, `manage.py check/migrate/test`).
 
 Rendu 8.2 : CI continue opérationnelle — lint + build frontend + check + migrate + smoke test backend tournent à chaque push/PR. Sécurise la qualité avant fusion en main (rec 8.8).
+### 8.5 — Chat temps réel via Django Channels (WebSocket, B7) (TERMINÉ)
+
+Active le chat WebSocket end-to-end (remplace le polling HTTP REST). Authentification
+JWT, persistance des messages, diffusion temps réel aux deux interlocuteurs, indicateur
+de frappe et accusés de lecture.
+
+- **Dépendances** (`backend/requirements.txt`) : `channels==4.3.2`, `daphne==4.2.3`,
+  `channels-redis==4.3.0` installés dans le venv backend.
+- **Settings** (`settings.py`) : `daphne` + `channels` ajoutés à `INSTALLED_APPS` ;
+  `ASGI_APPLICATION = 'config.educonnect_backend.asgi.application'` ; `CHANNEL_LAYERS`
+  = `InMemoryChannelLayer` en dev local, Redis (`channels_redis`) en prod si
+  `DJANGO_REDIS_URL` est fourni.
+- **ASGI** (`asgi.py`) : `ProtocolTypeRouter` (HTTP + WebSocket) wrappé par
+  `JwtAuthMiddleware` (apps.chat).
+- **Auth WS** (`apps/chat/middleware.py`) : `JwtAuthMiddleware` décode le JWT passé en
+  query string (`?token=<access>`) et injecte `scope['user']`. Sans token valide ->
+  `AnonymousUser` -> le consumer refuse la connexion (code 4001).
+- **Routage** (`apps/chat/routing.py`) : `ws/chat/` -> `ChatConsumer`.
+- **Consumer** (`apps/chat/consumers.py`) : `ChatConsumer` complet :
+  - `connect` : auth requise, inscription dans le groupe personnel `chat_<user_id>`.
+  - `chat.send` : persiste un `PrivateMessage` + diffuse `chat.message` aux deux
+    interlocuteurs (expediteur + destinataire) + `chat.sent` (confirmation).
+  - `chat.mark_read` : marque comme lus les messages d'un contact + notifie le contact
+    (`chat.status` statut=read) + renvoie `chat.read`.
+  - `chat.typing` : reémet l'indicateur de frappe à l'autre interlocuteur.
+- **Tests** (`apps/chat/tests_ws.py` — 5 tests via `WebsocketCommunicator`,
+  `TransactionTestCase`) : envoi/réception/persistance, mark_read + statut, typing,
+  rejet sans token, rejet token invalide. **5/5 OK**.
+
+- **Frontend temps réel** :
+  - `src/hooks/useChatWebSocket.js` : hook de connexion WebSocket (auth par token
+    localStorage, reconnexion avec backoff exponentiel, callbacks `onMessage`/
+    `onStatus`/`onTyping`).
+  - `src/store/authStore.js` : `appendMessage` (dédup par id), `setTyping`,
+    `markReadLocally`.
+  - `src/pages/user/ChatPage.jsx` : intégration du hook (envoi prioritaire via WS avec
+    fallback REST), indicateur « écrit... » temps réel,-badge « temps réel/hors-ligne ».
+  - `src/services/realApi.js` : adaptateurs chat (`adaptChatUser`/`adaptInvitation`/
+    `adaptMessage`) + traduction des statuts `accepted`/`declined` <-> `acceptee`/
+    `refusee` (aligne enfin le frontend et le backend — le ChatPage attendait
+    `inv.status`/`senderId` alors que le backend renvoyait `statut`/`sender.id`).
+
+- **Déploiement** (`render.yaml`) : `startCommand` bascule de `gunicorn` (WSGI) à
+  `daphne` (ASGI) — requis pour servir les WebSockets en production.
+- **CI** (`.github/workflows/ci.yml`) : le job backend exécute désormais le smoke test
+  **+** les tests WebSocket (`apps.chat.tests_ws`).
+
+#### Vérifications
+- Backend : `manage.py check` -> 0 issue. `apps.users.tests_smoke` -> 30 controles, 0 echec.
+  `apps.chat.tests_ws` -> 5 tests, 0 echec.
+- Frontend : `npm run lint` -> 0 erreur, 6 warnings (baseline pre-existants). `npm run build` -> OK.
+  `npm run test` (vitest) -> 30 tests, 0 echec.
+
+Rendu 8.5 : chat temps réel fonctionnel end-to-end (backend Channels + consumer +
+JWT + tests WS ; frontend hook + intégration ChatPage + adaptateurs), déploiement ASGI
+préparé (daphne). Reste **8.6** (admin réel) puis **8.8** (fusion main + tag).
