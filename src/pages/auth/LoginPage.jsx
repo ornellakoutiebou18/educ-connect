@@ -10,10 +10,11 @@ export default function LoginPage() {
   const location = useLocation()
   const { loginWithCredentials, authLoading, authError, clearError } = useAuthStore()
 
-  const [email, setEmail]       = useState('')
-  const [password, setPassword] = useState('')
-  const [showPwd, setShowPwd]   = useState(false)
+  const [email, setEmail]         = useState('')
+  const [password, setPassword]   = useState('')
+  const [showPwd, setShowPwd]     = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
+  const [googleMsg, setGoogleMsg]   = useState(false)
 
   const from = location.state?.from?.pathname || null
 
@@ -39,63 +40,65 @@ export default function LoginPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {/* Mode credentials */}
+        {/* Email */}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="email" className="text-blue-300 text-xs font-semibold uppercase tracking-wider">
             Adresse Email
           </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="votre@email.bf"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-              />
-            </div>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="votre@email.bf"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+          />
+        </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="password" className="text-blue-300 text-xs font-semibold uppercase tracking-wider">
-                Mot de passe
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPwd ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pr-12 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPwd(!showPwd)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition text-sm"
-                  aria-label={showPwd ? 'Masquer' : 'Afficher'}
-                >
-                  {showPwd ? '🙈' : '👁️'}
-                </button>
-              </div>
-            </div>
+        {/* Mot de passe */}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="password" className="text-blue-300 text-xs font-semibold uppercase tracking-wider">
+            Mot de passe
+          </label>
+          <div className="relative">
+            <input
+              id="password"
+              type={showPwd ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pr-12 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPwd(!showPwd)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition text-sm"
+              aria-label={showPwd ? 'Masquer' : 'Afficher'}
+            >
+              {showPwd ? '🙈' : '👁️'}
+            </button>
+          </div>
+        </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 accent-blue-500"
-                />
-                <span className="text-xs text-white/50">Rester connecté</span>
-              </label>
-              <Link to={ROUTES.FORGOT} className="text-xs text-blue-400 hover:text-blue-300 transition">
-                Mot de passe oublié ?
-              </Link>
-            </div>
+        {/* Rester connecté + Mot de passe oublié */}
+        <div className="flex items-center justify-between">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="w-4 h-4 accent-blue-500"
+            />
+            <span className="text-xs text-white/50">Rester connecté</span>
+          </label>
+          <Link to={ROUTES.FORGOT} className="text-xs text-blue-400 hover:text-blue-300 transition">
+            Mot de passe oublié ?
+          </Link>
+        </div>
 
         {/* Erreur */}
         {authError && (
@@ -104,7 +107,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Bouton */}
+        {/* Bouton Se connecter */}
         <button
           type="submit"
           disabled={authLoading}
@@ -123,15 +126,18 @@ export default function LoginPage() {
           )}
         </button>
 
-        {/* Google Auth */}
+        {/* Google Auth — message "à venir" au lieu d'une alerte */}
         <button
           type="button"
-          onClick={() => alert("La connexion Google sera activée prochainement.")}
+          onClick={() => {
+            setGoogleMsg(true)
+            setTimeout(() => setGoogleMsg(false), 4000)
+          }}
           className="w-full bg-white hover:bg-gray-100 text-gray-900 font-bold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 mt-2"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24">
             <path
-              fill="currentColor"
+              fill="#4285F4"
               d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
             />
             <path
@@ -149,6 +155,14 @@ export default function LoginPage() {
           </svg>
           Continuer avec Google
         </button>
+
+        {/* Message Google à venir */}
+        {googleMsg && (
+          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl px-4 py-3 text-blue-300 text-sm flex items-center gap-2 animate-pulse">
+            <span>ℹ️</span>
+            <span>La connexion Google sera disponible prochainement. Utilisez email + mot de passe pour le moment.</span>
+          </div>
+        )}
 
         {/* Séparateur */}
         <div className="flex items-center gap-3">

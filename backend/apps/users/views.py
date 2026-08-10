@@ -10,6 +10,9 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 import random
+import logging
+
+logger = logging.getLogger(__name__)
 
 from .models import User, PasswordResetToken
 from .serializers import UserSerializer, RegisterSerializer, UserUpdateSerializer
@@ -33,20 +36,27 @@ class RegisterView(generics.CreateAPIView):
         user.verification_code = code
         user.save()
         
-        send_mail(
-            'Code de vérification EduConnect',
-            f'Votre code de vérification est : {code}',
-            getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf'),
-            [user.email],
-            fail_silently=False,
-        )
+        try:
+            send_mail(
+                'Code de vérification EduConnect',
+                f'Votre code de vérification est : {code}',
+                getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf'),
+                [user.email],
+                fail_silently=True,
+            )
+        except Exception as e:
+            logger.warning(f"Email non envoyé pour {user.email}: {e}")
 
         refresh = RefreshToken.for_user(user)
-        return Response({
+        response_data = {
             'user': UserSerializer(user).data,
             'token': str(refresh.access_token),
             'refresh': str(refresh),
-        }, status=status.HTTP_201_CREATED)
+        }
+        # En mode développement, renvoyer le code OTP pour faciliter les tests
+        if getattr(settings, 'DEBUG', False):
+            response_data['dev_verification_code'] = code
+        return Response(response_data, status=status.HTTP_201_CREATED)
 
 
 class LoginView(APIView):
@@ -149,14 +159,21 @@ class ResendCodeView(APIView):
         code = str(random.randint(100000, 999999))
         user.verification_code = code
         user.save()
-        send_mail(
-            'Code de vérification EduConnect',
-            f'Votre code de vérification est : {code}',
-            getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf'),
-            [user.email],
-            fail_silently=False,
-        )
-        return Response({'detail': 'Un nouveau code a été envoyé.'})
+        try:
+            send_mail(
+                'Code de vérification EduConnect',
+                f'Votre code de vérification est : {code}',
+                getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf'),
+                [user.email],
+                fail_silently=True,
+            )
+        except Exception as e:
+            logger.warning(f"Email non envoyé pour {user.email}: {e}")
+        response_data = {'detail': 'Un nouveau code a été envoyé.'}
+        # En mode développement, renvoyer le code OTP pour faciliter les tests
+        if getattr(settings, 'DEBUG', False):
+            response_data['dev_verification_code'] = code
+        return Response(response_data)
 
 
 class MeView(generics.RetrieveUpdateAPIView):

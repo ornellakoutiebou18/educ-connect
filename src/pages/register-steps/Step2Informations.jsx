@@ -340,6 +340,7 @@ function Step2Informations() {
                 password: form.password,
                 password2: form.confirmPassword,
                 institution: form.etablissement,
+                role: registrationData.role || 'etudiant',
               }
               setRegistrationData(data)
               try {
