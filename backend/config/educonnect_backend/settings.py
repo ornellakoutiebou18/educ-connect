@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'apps.community',
     'apps.school_pub',
     'apps.notifications',
+    'apps.admin_api',
 ]
 
 MIDDLEWARE = [

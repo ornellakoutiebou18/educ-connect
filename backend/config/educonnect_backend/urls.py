@@ -46,6 +46,7 @@ urlpatterns = [
     path('api/', include('apps.chat.urls')),
     path('api/', include('apps.school_pub.urls')),
     path('api/', include('apps.notifications.urls')),
+    path('api/', include('apps.admin_api.urls')),
 
     # Events router (legacy)
     path('api/', include(router.urls)),
