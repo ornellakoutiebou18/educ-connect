@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import AdminLayout from '../../layouts/AdminLayout'
-import { mockAdminReports } from '../../data/mockAdmin'
+import { adminApi } from '../../services/api'
 
 const raisonCfg = {
   'Contenu offensant':      { cls: 'bg-rose-100 text-rose-700 border-rose-200',     icon: '⚠️' },
@@ -10,7 +10,9 @@ const raisonCfg = {
 }
 
 export default function AdminModeration() {
-  const [reports, setReports] = useState(mockAdminReports)
+  const [reports, setReports] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('Tous')
 
@@ -22,12 +24,33 @@ export default function AdminModeration() {
     return matchFilter && (r.auteur.toLowerCase().includes(q) || r.raison.toLowerCase().includes(q) || r.contenu.toLowerCase().includes(q))
   })
 
-  const resolve = id => setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'resolved' } : r))
-  const remove  = id => setReports(prev => prev.filter(r => r.id !== id))
+  useEffect(() => {
+    let active = true
+    adminApi.getReports()
+      .then((data) => { if (active) setReports(data) })
+      .catch(() => { if (active) setError('Impossible de charger les signalements.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const resolve = async (id) => {
+    try {
+      await adminApi.updateReportStatus(id, 'resolved')
+      setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'resolved' } : r))
+    } catch {
+      setError('Échec de la résolution du signalement.')
+    }
+  }
 
   return (
     <AdminLayout>
       <div className="flex flex-col gap-6">
+
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-rose-700 text-sm font-semibold">
+            {error}
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/60 pb-4">
           <div>
@@ -93,10 +116,6 @@ export default function AdminModeration() {
                         className="border border-green-200 text-green-700 hover:bg-green-50 font-bold text-xs px-4 py-2 rounded-xl transition">
                         ✓ Conserver
                       </button>
-                      <button onClick={() => remove(rep.id)}
-                        className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-sm">
-                        Supprimer
-                      </button>
                     </div>
                   )}
                 </div>
@@ -114,8 +133,8 @@ export default function AdminModeration() {
             <div className="bg-white rounded-3xl p-12 border border-slate-100 text-center flex flex-col items-center gap-3">
               <span className="text-3xl">✅</span>
               <div>
-                <p className="font-extrabold text-slate-700">Aucun signalement à traiter</p>
-                <p className="text-slate-400 text-xs mt-1">La plateforme est propre !</p>
+                <p className="font-extrabold text-slate-700">{loading ? 'Chargement des signalements…' : 'Aucun signalement à traiter'}</p>
+                <p className="text-slate-400 text-xs mt-1">{loading ? '' : 'La plateforme est propre !'}</p>
               </div>
             </div>
           )}

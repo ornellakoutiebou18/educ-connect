@@ -326,3 +326,133 @@ export const profileRealApi = {
     return adaptProfile(res.data);
   },
 };
+
+// ── Admin (back-office) — adaptateurs backend → frontend ────────────────────
+// Le backend sérialise déjà les champs attendus (prenom/nom/avatar/status/
+// inscription via AdminUserSerializer, etc.) ; on normalise seulement les
+// différences de nommage pour coller aux formes attendues par les pages admin.
+
+const ROLE_LABELS = {
+  bachelier: 'Bachelier',
+  etudiant: 'Étudiant',
+  admin: 'Administrateur',
+};
+
+const EVENT_TYPE_LABELS = {
+  porte_ouverte: 'JPO',
+  conference: 'Conférence',
+  festif: 'Festif',
+  forum: 'Forum',
+};
+
+const adaptAdminUser = (u) => ({
+  id: u.id,
+  avatar: u.avatar,
+  prenom: u.prenom,
+  nom: u.nom,
+  email: u.email,
+  role: ROLE_LABELS[u.role] || u.role || '',
+  ville: u.ville,
+  status: u.status,
+  doc: u.doc,
+  inscription: u.inscription,
+});
+
+const adaptAdminSchool = (s) => ({
+  id: s.id,
+  sigle: s.sigle,
+  nom: s.nom,
+  ville: s.ville,
+  type: s.type,
+  domaine: s.domaine,
+  etudiants: s.nombre_etudiants,
+  note: s.note_moyenne,
+  sponsor: s.est_featured,
+  status: s.status,
+  datePartenarit: s.datePartenarit,
+});
+
+const adaptAdminEvent = (e) => ({
+  id: e.id,
+  titre: e.titre,
+  ecole: e.ecole,
+  ville: e.ville,
+  type: EVENT_TYPE_LABELS[e.type] || e.type || '',
+  date: e.date,
+  heure: e.heure,
+  description: e.description,
+  inscrits: e.inscrits || 0,
+  status: e.status,
+});
+
+const adaptAdminReport = (r) => ({
+  id: r.id,
+  type: r.type,
+  auteur: r.auteur,
+  contenu: r.contenu,
+  signalePar: r.signalePar,
+  raison: r.raison,
+  date: r.date,
+  status: r.status,
+});
+
+export const adminRealApi = {
+  // Tableau de bord
+  getDashboard: async () => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_DASHBOARD);
+    const d = res.data;
+    return {
+      stats: d.stats,
+      recentUsers: (d.recentUsers || []).map(adaptAdminUser),
+      recentEvents: (d.recentEvents || []).map(adaptAdminEvent),
+    };
+  },
+
+  // Utilisateurs
+  getUsers: async (params) => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_USERS, { params });
+    return res.data.map(adaptAdminUser);
+  },
+  updateUserStatus: async (id, status) => {
+    const res = await apiClient.post(ENDPOINTS.ADMIN_USER_STATUS(id), { status });
+    return adaptAdminUser(res.data);
+  },
+
+  // Établissements
+  getSchools: async (params) => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_SCHOOLS, { params });
+    return res.data.map(adaptAdminSchool);
+  },
+  toggleSchoolSponsor: async (id) => {
+    const res = await apiClient.post(ENDPOINTS.ADMIN_SCHOOL_SPONSOR(id));
+    return res.data; // { est_featured }
+  },
+  deleteSchool: async (id) => {
+    await apiClient.delete(ENDPOINTS.ADMIN_SCHOOL_DETAIL(id));
+  },
+
+  // Événements
+  getEvents: async (params) => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_EVENTS, { params });
+    return res.data.map(adaptAdminEvent);
+  },
+  deleteEvent: async (id) => {
+    await apiClient.delete(ENDPOINTS.ADMIN_EVENT_DETAIL(id));
+  },
+
+  // Modération (signalements)
+  getReports: async (params) => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_REPORTS, { params });
+    return res.data.map(adaptAdminReport);
+  },
+  updateReportStatus: async (id, status) => {
+    const res = await apiClient.post(ENDPOINTS.ADMIN_REPORT_STATUS(id), { status });
+    return adaptAdminReport(res.data);
+  },
+
+  // Statistiques
+  getStats: async () => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_STATISTICS);
+    return res.data; // { weekly, topDomains, totals }
+  },
+};

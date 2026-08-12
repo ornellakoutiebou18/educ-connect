@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import AdminLayout from '../../layouts/AdminLayout'
-import { mockAdminSchools } from '../../data/mockAdmin'
+import { adminApi } from '../../services/api'
 import iconSchool from '../../assets/icon-school.png'
 
 export default function AdminSchools() {
-  const [schools, setSchools] = useState(mockAdminSchools)
+  const [schools, setSchools] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('Tous')
 
@@ -17,18 +19,42 @@ export default function AdminSchools() {
     return matchFilter && (s.nom.toLowerCase().includes(q) || s.sigle.toLowerCase().includes(q) || s.ville.toLowerCase().includes(q))
   })
 
-  const toggleSponsor = (id) =>
-    setSchools(prev => prev.map(s => s.id === id ? { ...s, sponsor: !s.sponsor } : s))
+  useEffect(() => {
+    let active = true
+    adminApi.getSchools()
+      .then((data) => { if (active) setSchools(data) })
+      .catch(() => { if (active) setError('Impossible de charger les établissements.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
 
-  const approveSchool = (id) =>
-    setSchools(prev => prev.map(s => s.id === id ? { ...s, status: 'active' } : s))
+  const toggleSponsor = async (id) => {
+    try {
+      const { est_featured } = await adminApi.toggleSchoolSponsor(id)
+      setSchools(prev => prev.map(s => s.id === id ? { ...s, sponsor: est_featured } : s))
+    } catch {
+      setError('Échec du changement de sponsoring.')
+    }
+  }
 
-  const removeSchool = (id) =>
-    setSchools(prev => prev.filter(s => s.id !== id))
+  const removeSchool = async (id) => {
+    try {
+      await adminApi.deleteSchool(id)
+      setSchools(prev => prev.filter(s => s.id !== id))
+    } catch {
+      setError('Échec de la suppression de l\'établissement.')
+    }
+  }
 
   return (
     <AdminLayout>
       <div className="flex flex-col gap-6">
+
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-rose-700 text-sm font-semibold">
+            {error}
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/60 pb-4">
           <div>
@@ -103,14 +129,8 @@ export default function AdminSchools() {
                 <p className="text-blue-600 text-xs font-semibold">🎓 {school.domaine}</p>
               </div>
 
-              {/* Actions */}
-              <div className="flex gap-2 flex-wrap">
-                {school.status === 'pending' && (
-                  <button onClick={() => approveSchool(school.id)}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold text-xs py-2 rounded-xl transition shadow-sm">
-                    ✓ Approuver
-                  </button>
-                )}
+             {/* Actions */}
+             <div className="flex gap-2 flex-wrap">
                 <button onClick={() => toggleSponsor(school.id)}
                   className={`flex-1 font-bold text-xs py-2 rounded-xl border transition ${
                     school.sponsor
@@ -130,7 +150,7 @@ export default function AdminSchools() {
 
         {filtered.length === 0 && (
           <div className="bg-white rounded-3xl p-12 border border-slate-100 text-center text-slate-400 text-sm">
-            Aucune université trouvée
+            {loading ? 'Chargement des établissements…' : 'Aucune université trouvée'}
           </div>
         )}
 

@@ -56,8 +56,21 @@ export const ENDPOINTS = {
   CHAT_CONVERSATIONS:     '/chat/conversations/',
   CHAT_MESSAGES:          (conversationId) => `/chat/conversations/${conversationId}/messages/`,
 
-  // Notifications
-  NOTIFICATIONS:       '/notifications/',
-  NOTIFICATION_READ:   (id) => `/notifications/${id}/read/`,
-  NOTIFICATIONS_READ_ALL: '/notifications/read-all/',
+ // Notifications
+ NOTIFICATIONS:       '/notifications/',
+ NOTIFICATION_READ:   (id) => `/notifications/${id}/read/`,
+ NOTIFICATIONS_READ_ALL: '/notifications/read-all/',
+
+  // Admin (back-office) — /api/admin/*
+  ADMIN_DASHBOARD:        '/admin/dashboard/',
+  ADMIN_USERS:            '/admin/users/',
+  ADMIN_USER_STATUS:      (id) => `/admin/users/${id}/status/`,
+  ADMIN_SCHOOLS:          '/admin/schools/',
+  ADMIN_SCHOOL_DETAIL:    (id) => `/admin/schools/${id}/`,
+  ADMIN_SCHOOL_SPONSOR:   (id) => `/admin/schools/${id}/sponsor/`,
+  ADMIN_EVENTS:           '/admin/events/',
+  ADMIN_EVENT_DETAIL:    (id) => `/admin/events/${id}/`,
+  ADMIN_REPORTS:          '/admin/reports/',
+  ADMIN_REPORT_STATUS:    (id) => `/admin/reports/${id}/status/`,
+  ADMIN_STATISTICS:       '/admin/statistics/',
 }
