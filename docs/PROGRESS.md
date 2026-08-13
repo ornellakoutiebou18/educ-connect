@@ -505,3 +505,88 @@ de frappe et accusés de lecture.
 Rendu 8.5 : chat temps réel fonctionnel end-to-end (backend Channels + consumer +
 JWT + tests WS ; frontend hook + intégration ChatPage + adaptateurs), déploiement ASGI
 préparé (daphne). Reste **8.6** (admin réel) puis **8.8** (fusion main + tag).
+
+---
+
+### 8.6 — Admin réel (backend + frontend, B7) (TERMINÉ)
+
+L'espace administration n'est plus en mode démo : il consomme désormais l'API admin
+réelle (`apps.admin_api`) et le frontend est branché sur `/api/admin/*` via
+`adminApi` (`USE_MOCK_API = false` → `adminApi = adminRealApi`). Bannière
+« Mode démo — données de démonstration » (A1) supprimée d'`AdminLayout`.
+
+#### 8.6.a — Backend API admin (commit 75041b9)
+
+Nouvelle app Django **`apps.admin_api`** (permission `IsAdmin` partout,
+`request.user.is_staff`) avec 7 groupes d'endpoints sous `/api/admin/` :
+
+- `GET /api/admin/dashboard/` — synthèse (`totalUsers`, `pendingUsers`,
+  `activeSchools`, `pendingReports` + 5 derniers inscrits + 5 derniers événements).
+- `/api/admin/users/` : `GET/POST` (liste filtrable `search`/`role`/`status`)
+  + `/users/<id>/` (`GET/PATCH/DELETE`) + `/users/<id>/status/` (POST —
+  `verified`/`rejected`/`suspended`/`pending`).
+- `/api/admin/schools/` : `GET/POST` + `/schools/<id>/` (`GET/PATCH/DELETE`)
+  + `/schools/<id>/sponsor/` (POST — bascule `est_featured`).
+- `/api/admin/events/` : `GET/POST` + `/events/<id>/` (`GET/PATCH/DELETE`).
+- `/api/admin/reports/` : `GET` + `/reports/<id>/` (`GET`) +
+  `/reports/<id>/status/` (POST — `resolved`/`pending`).
+- `GET /api/admin/statistics/` — inscrits/actifs sur 7 jours, top domaines, totaux.
+
+Sérialiseurs admin (`AdminUserSerializer`, `AdminSchoolSerializer`,
+`AdminEventSerializer`, `AdminReportSerializer`) qui exposent les champs calculés
+attendus par le frontend (`prenom`/`nom`/`avatar`/`status`/`inscription`,
+`datePartenarit`, `ecole`/`ville`/`heure`, etc.).
+
+Modèle : `PostSignalement.est_resolu` (`BooleanField`, défaut False) pour la
+modération. Migration `community.0002_postsignalement_est_resolu`.
+
+Intégration : `apps.admin_api` ajoutée à `INSTALLED_APPS`, URLs câblées dans
+`config/educonnect_backend/urls.py` (préfixe `/api/`).
+
+Vérifications backend :
+- `manage.py check` → 0 issue
+- `migrate community.0002` → OK
+- `apps.users.tests_smoke` → 30 contrôles, 0 échec
+- `apps.chat.tests_ws` → 5 tests, 0 échec
+
+#### 8.6.b — Frontend admin réel (commit 3141402)
+
+Couche d'API frontend :
+- `src/config/api.js` : endpoints `ADMIN_*` (dashboard/users/schools/events/reports/statistics).
+- `src/services/realApi.js` : `adminRealApi` + adaptateurs
+  (`adaptAdminUser/School/Event/Report`) normalisant les nomenclatures backend →
+  frontend (`role` → libellé `Bachelier/Étudiant`, `type` événement `porte_ouverte` → `JPO`,
+  `nombre_etudiants` → `etudiants`, `est_featured` → `sponsor`, etc.).
+- `src/services/api.js` : `adminMockApi` (alimenté par `mockAdmin.js`) + dispatcher
+  `adminApi` (mock ou réel selon `USE_MOCK_API`).
+
+Les 6 pages admin sont branchées (`useEffect` fetch + états `loading`/`error` +
+mutations asynchrones) :
+
+| Page | Lecture | Écriture (mutation) |
+|---|---|---|
+| `AdminDashboard` | `getDashboard()` → 4 cartes stats + derniers inscrits + actions rapides | — |
+| `AdminUsers` | `getUsers()` (filtres search/role/status côté back) | `updateUserStatus` (valider/rejeter/suspendre/réactiver) |
+| `AdminSchools` | `getSchools()` | `toggleSchoolSponsor` (`/sponsor/`) + `deleteSchool` (DELETE) |
+| `AdminEvents` | `getEvents()` | `rejectEvent` (DELETE) |
+| `AdminModeration` | `getReports()` | `resolve` (`updateReportStatus` 'resolved') |
+| `AdminStatistics` | `getStats()` (weekly 7j, topDomains, totaux) | — |
+
+`AdminLayout` : bannière « Mode démo » (A1) supprimée.
+
+Décision de bord : les actions sans endpoint backend persistant sont retirées pour
+ne pas afficher d'actions crédules qui ne persisteraient rien — les statuts
+établissement/événement sont **dérivés** (`created_at > 30 j` / `date_debut < now`)
+et `AdminReportDetailView` est `RetrieveAPIView` sans `Destroy` :
+- « Approuver » school/event : retiré (pas d'approbation persistante).
+- « Supprimer » signalement : retiré (pas de DELETE) ; « Conserver » → `resolve`.
+
+Vérifications frontend :
+- `npm run lint` → 0 erreur (6 warnings baseline pré-existants)
+- `npm run build` → OK
+- `npm run test` (vitest) → 30/30
+
+Rendu 8.6 : back-office entièrement branché sur l'API admin réelle
+(backend `apps.admin_api` + sérialiseurs + migration `est_resolu` ; frontend
+`adminApi`/adaptateurs + 6 pages + suppression bannière démo).
+Reste **8.8** (fusion `main` + tag de version).

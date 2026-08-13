@@ -14,7 +14,7 @@ EduConnect est un **monorepo** : un frontend React/Vite (SPA) et un backend Djan
 - **Événements** : inscription/désinscription (`/participate/`) + commentaires.
 - **Chat** par invitations + conversations/messages (HTTP REST, le temps réel WebSocket est [reporté](#limitations-connues)).
 - **Notifications** utilisateur + cloche de notifications.
-- **Espace admin** (tableaux de bord, utilisateurs, écoles, événements, modération, statistiques) — actuellement en **mode démo** (bannière affichée).
+- **Espace admin** (tableaux de bord, utilisateurs, écoles, événements, modération, statistiques) branché sur l'API admin réelle `/api/admin/*` (permission `IsAdmin`).
 
 ---
 
@@ -155,8 +155,8 @@ Voir le détail courant dans `docs/PROGRESS.md` (Phase 7).
 
 ## ⚠️ Limitations connues
 
-- **Espace admin** : 100% données mockées (bannière « Mode démo » affichée).
-- **Chat temps réel** : WebSocket (`Django Channels`) **non activé** — le chat fonctionne en HTTP REST (polling). `WEBSOCKET_SPEC.md` décrit la cible future.
+- **Chat temps réel** : activé via `Django Channels` (WebSocket `ws/chat/`, auth JWT), avec fallback HTTP REST côté frontend. `WEBSOCKET_SPEC.md` documente le protocole.
+- **Espace admin** : branché sur l'API admin réelle ; les statuts établissement/événement sont **dérivés** (`created_at`/`date_debut`) — il n'y a pas d'approbation persistante d'établissement/événement, et les signalements ne disposent que de résolution (pas de suppression côté API).
 - **Vérification email (Step3 inscription)** : réelle (code OTP à 6 chiffres envoyé par email à l'inscription, vérifié via `/auth/verify-email/`). En dev, les codes s'affichent dans la console du serveur (backend email `console`) ; en prod, il faut configurer le backend SMTP (cf. variables ci-dessous).
 - **Mot de passe oublié** : réel — `/auth/forgot-password/` génère un token à usage unique (1h) et envoie un email avec le lien `/reset-password?token=...` ; `/auth/reset-password/` valide le token et change le mot de passe. En prod, nécessite `DJANGO_EMAIL_HOST` et `FRONTEND_URL` configurés ; en dev, le lien s'affiche dans la console du serveur.
 
