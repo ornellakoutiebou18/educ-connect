@@ -1,0 +1,16 @@
+asgiref==3.11.1
+Django==6.0.4
+django-cors-headers==4.9.0
+djangorestframework==3.17.1
+djangorestframework_simplejwt==5.5.1
+pillow==12.3.0
+PyJWT==2.12.1
+sqlparse==0.5.5
+tzdata==2026.1
+# Deploiement production (Render)
+gunicorn==23.0.0
+whitenoise==6.9.0
+# Chat temps reel (Django Channels)
+channels==4.3.2
+daphne==4.2.3
+channels-redis==4.3.0

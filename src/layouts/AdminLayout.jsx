@@ -178,12 +178,12 @@ export default function AdminLayout({ children }) {
           </Link>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 overflow-y-auto">
-          <div className="max-w-7xl mx-auto w-full">
-            {children}
-          </div>
-        </main>
+      {/* Page content */}
+      <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 overflow-y-auto">
+        <div className="max-w-7xl mx-auto w-full">
+          {children}
+        </div>
+      </main>
       </div>
     </div>
   )

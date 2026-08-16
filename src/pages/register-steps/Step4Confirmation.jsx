@@ -1,6 +1,7 @@
-﻿import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import iconEtudiant from '../../assets/icon-etudiant.png'
+import { useAuthStore } from '../../store/authStore'
 
 /* ─────────────────────────────────────────
    DONNÉES
@@ -17,6 +18,9 @@ const steps = [
 ───────────────────────────────────────── */
 function Step4Confirmation() {
   const navigate = useNavigate()
+  const { currentUser } = useAuthStore()
+  const roleName = currentUser?.role === 'bachelier' ? 'Bachelier' : 'Etudiant'
+  const email = currentUser?.email || 'votre email'
 
   return (
     /*
@@ -148,24 +152,24 @@ function Step4Confirmation() {
           {/* Titre succès */}
           <div>
             <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 mb-2">
-              Compte créé avec succès !
+              Email vérifié avec succès !
             </h1>
             <p className="text-gray-500 text-xs sm:text-sm leading-relaxed max-w-xs sm:max-w-sm mx-auto">
-              Votre compte est en cours de vérification.
-              Vous recevrez un email de confirmation.
+              Félicitations, votre compte est désormais actif.
+              Vous pouvez accéder à toutes les fonctionnalités d'EduConnect.
             </p>
           </div>
 
           {/* Badge vérification — centré */}
           <div className="
-            bg-yellow-50 border border-yellow-200 rounded-full
+            bg-green-50 border border-green-200 rounded-full
             px-4 sm:px-6 py-2 sm:py-3
             flex items-center justify-center gap-2
             flex-shrink-0
           ">
-            <span className="text-base sm:text-xl flex-shrink-0">⏳</span>
-            <span className="text-yellow-700 font-semibold text-xs sm:text-sm whitespace-nowrap">
-              Vérification en cours — 24-48h
+            <span className="text-base sm:text-xl flex-shrink-0">✅</span>
+            <span className="text-green-700 font-semibold text-xs sm:text-sm whitespace-nowrap">
+              Compte vérifié
             </span>
           </div>
 
@@ -188,7 +192,7 @@ function Step4Confirmation() {
                   className="w-5 h-5 sm:w-6 sm:h-6 object-contain flex-shrink-0"
                 />
                 <span className="text-gray-800 font-bold text-xs sm:text-sm">
-                  Etudiant
+                  {roleName}
                 </span>
               </div>
             </div>
@@ -203,7 +207,7 @@ function Step4Confirmation() {
               </span>
               {/* Email TOUJOURS aligné à droite, tronqué si trop long */}
               <span className="text-gray-500 text-xs sm:text-sm truncate ml-4 max-w-[160px] sm:max-w-xs text-right">
-                simpore302@gmail.com
+                {email}
               </span>
             </div>
           </div>

@@ -4,7 +4,7 @@ import UserLayout from '../../layouts/UserLayout'
 import PostCard from '../../components/community/PostCard'
 import CreatePostForm from '../../components/community/CreatePostForm'
 import { communityApi } from '../../services/api'
-import { Users, MessageCircle, ArrowUpRight, Flame } from 'lucide-react'
+import { Users, MessageCircle, Flame } from 'lucide-react'
 
 const BACHELIER_TAGS = [
   { id: 'Tous', label: '🌍 Tous les thèmes' },

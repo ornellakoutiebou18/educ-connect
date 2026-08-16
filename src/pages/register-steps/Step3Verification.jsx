@@ -1,6 +1,7 @@
-﻿import { useState, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
+import { useAuthStore } from '../../store/authStore'
 
 /* ─────────────────────────────────────────
    DONNÉES
@@ -17,8 +18,13 @@ const steps = [
 ───────────────────────────────────────── */
 function Step3Verification() {
   const navigate = useNavigate()
+  const { registrationData, verifyEmail, resendCode, devVerificationCode } = useAuthStore()
   const [code, setCode] = useState(['', '', '', '', '', ''])
   const [fichier, setFichier] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+  const [resendSuccess, setResendSuccess] = useState(false)
+  
   const inputsRef = useRef([])
   const fileRef   = useRef(null)
 
@@ -35,6 +41,43 @@ function Step3Verification() {
   const handleKeyDown = (index, e) => {
     if (e.key === 'Backspace' && !code[index] && index > 0)
       inputsRef.current[index - 1]?.focus()
+  }
+
+  /* Coller un code depuis le presse-papier */
+  const handlePaste = (e) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
+    if (pasted.length === 6) {
+      const newCode = pasted.split('')
+      setCode(newCode)
+      inputsRef.current[5]?.focus()
+      e.preventDefault()
+    }
+  }
+
+  /* Remplir automatiquement depuis le code dev */
+  const fillDevCode = () => {
+    if (!devVerificationCode) return
+    const digits = devVerificationCode.split('')
+    setCode(digits)
+    inputsRef.current[5]?.focus()
+  }
+
+  /* Renvoyer un nouveau code de vérification */
+  const handleResend = async () => {
+    const email = registrationData.email
+    if (!email) {
+      setError("Inscription incomplète — revenez à l'étape précédente.")
+      return
+    }
+    setResendSuccess(false)
+    try {
+      await resendCode(email)
+      setError(null)
+      setResendSuccess(true)
+      setTimeout(() => setResendSuccess(false), 5000)
+    } catch (err) {
+      setError(err.message || "Impossible de renvoyer le code pour l'instant.")
+    }
   }
 
   return (
@@ -166,6 +209,35 @@ function Step3Verification() {
           Confirmez votre email et uploadez votre justificatif
         </p>
 
+        {/* ── ENCADRÉ CODE DEV (uniquement si backend en mode DEBUG) ── */}
+        {devVerificationCode && (
+          <div className="mb-5 md:mb-6 bg-amber-50 border-2 border-amber-300 rounded-xl p-3 sm:p-4 w-full">
+            <div className="flex items-start gap-3">
+              <span className="text-xl flex-shrink-0">🛠️</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-amber-800 font-bold text-xs sm:text-sm mb-1">
+                  Mode développement — Code de vérification
+                </p>
+                <p className="text-amber-700 text-xs mb-2">
+                  L'email n'est pas envoyé en local. Utilisez ce code :
+                </p>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="font-mono text-xl sm:text-2xl font-extrabold text-amber-900 tracking-widest bg-amber-100 px-3 py-1 rounded-lg">
+                    {devVerificationCode}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={fillDevCode}
+                    className="text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white font-semibold px-3 py-1.5 rounded-lg transition whitespace-nowrap"
+                  >
+                    Remplir automatiquement →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── SECTION EMAIL OTP ── */}
         <div className="flex flex-col items-center w-full mb-5 md:mb-8">
 
@@ -181,11 +253,11 @@ function Step3Verification() {
 
           {/* Sous-titre OTP — centré */}
           <h2 className="text-base sm:text-lg md:text-xl font-extrabold text-gray-900 text-center mb-1">
-            Vérification de l'email
+            Vérifiez votre boîte mail
           </h2>
           <p className="text-gray-500 text-xs sm:text-sm text-center mb-4 md:mb-6">
-            Un code a été envoyé à{' '}
-            <span className="text-blue-500 font-semibold">simpore302@gmail.com</span>
+            Un code à 6 chiffres a été envoyé à <span className="text-blue-500 font-semibold">{registrationData.email || 'votre email'}</span>.
+            Veuillez le saisir ci-dessous pour vérifier votre compte.
           </p>
 
           {/* Cases OTP — centrées, taille adaptative */}
@@ -200,6 +272,7 @@ function Step3Verification() {
                 value={digit}
                 onChange={(e) => handleCodeChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
+                onPaste={index === 0 ? handlePaste : undefined}
                 className="
                   w-9 h-11 sm:w-11 sm:h-13 md:w-12 md:h-14
                   text-center text-base sm:text-lg font-bold
@@ -212,12 +285,21 @@ function Step3Verification() {
           </div>
 
           {/* Renvoyer — centré */}
-          <p className="text-gray-400 text-[11px] sm:text-sm text-center">
-            Code valable 10 minutes ·{' '}
-            <button className="text-blue-500 hover:underline font-semibold">
+          <p className="text-gray-400 text-[11px] sm:text-sm text-center mt-2">
+            Vous n'avez pas reçu le code ?{' '}
+            <button
+              type="button"
+              className="text-blue-500 hover:underline font-semibold"
+              onClick={handleResend}
+            >
               Renvoyer
             </button>
           </p>
+          {resendSuccess && (
+            <p className="text-green-600 text-xs text-center mt-1 font-medium">
+              ✓ Un nouveau code a été envoyé.
+            </p>
+          )}
         </div>
 
         {/* ── JUSTIFICATIF ── */}
@@ -268,18 +350,36 @@ function Step3Verification() {
           >
             « Retour
           </Link>
-          <button
-            onClick={() => navigate('/register/confirmation')}
-            className="
+            <button
+              onClick={async () => {
+                const fullCode = code.join('');
+                if (fullCode.length !== 6) {
+                  setError("Veuillez saisir le code complet à 6 chiffres.")
+                  return
+                }
+                setLoading(true)
+                setError(null)
+                try {
+                  await verifyEmail(fullCode)
+                  navigate('/register/confirmation')
+                } catch (err) {
+                  setError(err.message || "Code incorrect ou expiré.")
+                } finally {
+                  setLoading(false)
+                }
+              }}
+              disabled={loading}
+            className={`
               flex-1 sm:flex-none sm:w-48 md:w-60 lg:w-64
-              bg-blue-600 hover:bg-blue-700 active:bg-blue-800
               text-white font-semibold rounded-xl transition
               py-2.5 sm:py-3 text-xs sm:text-sm
-            "
+              ${loading ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'}
+            `}
           >
-            Valider →
+            {loading ? 'Validation...' : 'Valider →'}
           </button>
         </div>
+        {error && <p className="text-red-500 text-center mt-2 text-sm">{error}</p>}
 
       </main>
     </div>

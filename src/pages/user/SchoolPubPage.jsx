@@ -4,7 +4,6 @@ import UserLayout from '../../layouts/UserLayout'
 import SchoolCard from '../../components/school/SchoolCard'
 import SchoolFilters from '../../components/school/SchoolFilters'
 import { schoolsApi } from '../../services/api'
-import { Search } from 'lucide-react'
 
 export default function SchoolPubPage() {
   const [schools, setSchools] = useState([])

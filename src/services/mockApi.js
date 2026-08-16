@@ -12,19 +12,12 @@ import {
   getUserById,
   getSchoolById,
   getEventById,
-  getPostsByType,
-  getUserNotifications,
   getCurrentUser,
 } from '../data/mockData'
 
 // ── Helper : Simuler un délai réseau ─────────────────────────────────────────
 const delay = (ms = MOCK_DELAY.medium) =>
   new Promise((resolve) => setTimeout(resolve, ms))
-
-// ── Helper : Simuler une erreur réseau (pour les tests) ──────────────────────
-const simulateError = (message = 'Erreur réseau simulée') => {
-  throw new Error(message)
-}
 
 // ── Helper : Données utilisateur depuis localStorage ou mock ─────────────────
 const getStoredData = (key, defaultData) => {
@@ -109,12 +102,37 @@ export const authMockApi = {
     return { success: true, message: 'Inscription réussie ! En attente de vérification.' }
   },
 
+  // Vérification email (simulée)
+  verifyEmail: async (email, code) => {
+    await delay(MOCK_DELAY.medium)
+    if (code !== '123456') { // Un code factice pour la démo
+      throw new Error('Code incorrect')
+    }
+    const user = mockUsers[0]
+    localStorage.setItem('edu_current_user_id', user.id)
+    localStorage.setItem('edu_auth_token', `mock_token_${user.id}_${Date.now()}`)
+   return { user, token: `mock_token_${user.id}` }
+ },
+
+  // Renvoi de code (simulé)
+  resendCode: async (email) => {
+    await delay(MOCK_DELAY.medium)
+    return { detail: `Un nouveau code a été envoyé à ${email}.` }
+  },
+
   // Mot de passe oublié (simulé)
   forgotPassword: async (email) => {
     await delay(MOCK_DELAY.medium)
-    const user = mockUsers.find(u => u.email === email)
-    if (!user) throw new Error('Aucun compte associé à cet email')
+    // Sécurisé : ne révèle pas si l'email existe (comme l'API réelle).
     return { success: true, message: `Un email de réinitialisation a été envoyé à ${email}` }
+  },
+
+  // Réinitialisation du mot de passe via token (simulé)
+  resetPassword: async (token, password, password2) => {
+    await delay(MOCK_DELAY.long)
+    if (!token) throw new Error('Lien de réinitialisation invalide')
+    if (password !== password2) throw new Error('Les mots de passe ne correspondent pas')
+    return { detail: 'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.' }
   },
 }
 
@@ -151,7 +169,7 @@ export const schoolsMockApi = {
   },
 
   // Incrémenter les vues
-  incrementViews: async (id) => {
+  incrementViews: async () => {
     await delay(MOCK_DELAY.short)
     return { success: true }
   },
@@ -254,7 +272,7 @@ export const communityMockApi = {
   },
 
   // Signaler un post
-  reportPost: async (postId, raison) => {
+  reportPost: async () => {
     await delay(MOCK_DELAY.medium)
     return { success: true, message: 'Signalement envoyé. Notre équipe va examiner le contenu.' }
   },

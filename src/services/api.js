@@ -2,7 +2,7 @@
 // Point d'entrée unique pour toutes les APIs
 // Bascule automatiquement entre mock (localStorage) et réel (Django REST)
 
-import { USE_MOCK_API, API_BASE_URL, API_TIMEOUT } from '../config/api'
+import { USE_MOCK_API } from '../config/api'
 import {
   authMockApi,
   schoolsMockApi,
@@ -17,8 +17,18 @@ import {
   communityRealApi,
   eventsRealApi,
   chatRealApi,
+  notificationsRealApi,
+  profileRealApi,
+  adminRealApi,
 } from './realApi'
 import { mockUsers, initialInvitations, initialMessages } from '../data/mockChat';
+import {
+  mockAdminUsers,
+  mockAdminSchools,
+  mockAdminEvents,
+  mockAdminReports,
+  mockAdminStats,
+} from '../data/mockAdmin';
 
 // Helper to initialize local storage with mock data
 const initLocalStorage = () => {
@@ -167,8 +177,6 @@ const chatMockApi = {
     // Simulate auto-reply from contact after 1.5 seconds for complete interactivity
     setTimeout(() => {
       const currentMsgs = JSON.parse(localStorage.getItem('edu_messages'));
-      const users = JSON.parse(localStorage.getItem('edu_users'));
-      const contact = users.find(u => u.id === receiverId);
       
       const autoReply = {
         id: `msg_reply_${Date.now()}`,
@@ -191,11 +199,45 @@ const chatMockApi = {
   }
 };
 
+// Admin (back-office) — version mock alimentée par mockAdmin.js
+const adminMockApi = {
+  getDashboard: async () => ({
+    stats: {
+      totalUsers: mockAdminUsers.length,
+      pendingUsers: mockAdminUsers.filter((u) => u.status === 'pending').length,
+      activeSchools: mockAdminSchools.filter((s) => s.status === 'active').length,
+      pendingReports: mockAdminReports.filter((r) => r.status === 'pending').length,
+    },
+    recentUsers: mockAdminUsers.slice(0, 5),
+    recentEvents: mockAdminEvents.slice(0, 5),
+  }),
+  getUsers: async () => mockAdminUsers,
+  updateUserStatus: async (id, status) => {
+    const u = mockAdminUsers.find((x) => String(x.id) === String(id));
+    return u ? { ...u, status } : u;
+  },
+  getSchools: async () => mockAdminSchools,
+  toggleSchoolSponsor: async (id) => {
+    const s = mockAdminSchools.find((x) => String(x.id) === String(id));
+    return { est_featured: s ? !s.sponsor : false };
+  },
+  deleteSchool: async () => {},
+  getEvents: async () => mockAdminEvents,
+  deleteEvent: async () => {},
+  getReports: async () => mockAdminReports,
+  updateReportStatus: async (id, status) => {
+    const r = mockAdminReports.find((x) => String(x.id) === String(id));
+    return r ? { ...r, status } : r;
+  },
+  getStats: async () => mockAdminStats,
+};
+
 // ── Exports des APIs unifiées (mock ou réel selon USE_MOCK_API) ───────────────
 export const authApi       = USE_MOCK_API ? authMockApi        : authRealApi
 export const schoolsApi    = USE_MOCK_API ? schoolsMockApi     : schoolsRealApi
 export const communityApi  = USE_MOCK_API ? communityMockApi   : communityRealApi
 export const eventsApi     = USE_MOCK_API ? eventsMockApi      : eventsRealApi
 export const chatApi       = USE_MOCK_API ? chatMockApi        : chatRealApi
-export const notifApi      = USE_MOCK_API ? notificationsMockApi : { /* TODO: Axios real */ }
-export const profileApi    = USE_MOCK_API ? profileMockApi     : { /* TODO: Axios real */ }
+export const notifApi      = USE_MOCK_API ? notificationsMockApi : notificationsRealApi
+export const profileApi    = USE_MOCK_API ? profileMockApi     : profileRealApi
+export const adminApi      = USE_MOCK_API ? adminMockApi       : adminRealApi

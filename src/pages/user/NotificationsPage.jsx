@@ -1,7 +1,7 @@
 // ── src/pages/user/NotificationsPage.jsx ─────────────────────────────────────
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Check, CheckCheck, Trash2, ArrowRight } from 'lucide-react'
+import { Check, CheckCheck, ArrowRight } from 'lucide-react'
 import UserLayout from '../../layouts/UserLayout'
 import { notifApi } from '../../services/api'
 

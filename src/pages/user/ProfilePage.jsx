@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import UserLayout from '../../layouts/UserLayout'
 import { profileApi, notifApi } from '../../services/api'
 import { ROUTES } from '../../constants/routes'
-import { ShieldCheck, Mail, Phone, MapPin, Building, GraduationCap, Edit, Clock, Bell, BookOpen } from 'lucide-react'
+import { ShieldCheck, Mail, Phone, MapPin, Building, GraduationCap, Edit, Clock, Bell } from 'lucide-react'
 
 export default function ProfilePage() {
   const navigate = useNavigate()

@@ -73,6 +73,7 @@ class PostSignalement(models.Model):
     user = models.ForeignKey('users.User', on_delete=models.CASCADE)
     raison = models.TextField()
     date = models.DateTimeField(auto_now_add=True)
+    est_resolu = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ('post', 'user')

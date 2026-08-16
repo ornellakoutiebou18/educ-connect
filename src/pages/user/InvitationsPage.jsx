@@ -38,7 +38,7 @@ export default function InvitationsPage() {
     if (activeTab === 'sent' && !isSent) return false
 
     // If sent, we want to resolve the recipient details
-    let matchName = ''
+    let matchName
     if (isReceived) {
       matchName = inv.senderName || ''
     } else {
@@ -151,7 +151,7 @@ export default function InvitationsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredInvitations.map((inv) => {
               const isReceived = activeTab === 'received';
-              let displayUser = null;
+              let displayUser;
 
               if (isReceived) {
                 // For received, we display the sender details

@@ -1,6 +1,7 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
+import { useAuthStore } from '../../store/authStore'
 
 /* ─────────────────────────────────────────
    DONNÉES
@@ -23,10 +24,17 @@ const etablissements = [
 ───────────────────────────────────────── */
 function Step2Informations() {
   const navigate = useNavigate()
+  const { registrationData, setRegistrationData, register, authLoading, authError, clearError } = useAuthStore()
+  const [error, setError] = useState(null)
+  
   const [form, setForm] = useState({
-    prenom: '', nom: '', email: '',
-    password: '', confirmPassword: '',
-    etablissement: '', acceptTerms: false,
+    prenom: registrationData.prenom || '', 
+    nom: registrationData.nom || '', 
+    email: registrationData.email || '',
+    password: registrationData.password || '', 
+    confirmPassword: registrationData.password2 || '',
+    etablissement: registrationData.institution || '', 
+    acceptTerms: false,
   })
 
   const handleChange = (e) => {
@@ -295,6 +303,17 @@ function Step2Informations() {
 
         </div>
 
+        {error && (
+          <div className="mt-4 p-3 bg-red-100 text-red-600 rounded-xl text-sm text-center">
+            {error}
+          </div>
+        )}
+        {authError && (
+          <div className="mt-4 p-3 bg-red-100 text-red-600 rounded-xl text-sm text-center">
+            {authError}
+          </div>
+        )}
+
         {/* ── BOUTONS BAS ──
             justify-between : Retour TOUJOURS à gauche, Continuer TOUJOURS à droite
         ── */}
@@ -306,18 +325,42 @@ function Step2Informations() {
             « Retour
           </Link>
           <button
-            onClick={() => navigate('/register/verification')}
-            disabled={!form.acceptTerms}
+            onClick={async () => {
+              clearError?.()
+              setError(null)
+              if (form.password !== form.confirmPassword) {
+                setError("Les mots de passe ne correspondent pas.")
+                return
+              }
+              const data = {
+                prenom: form.prenom,
+                nom: form.nom,
+                email: form.email,
+                username: form.email,
+                password: form.password,
+                password2: form.confirmPassword,
+                institution: form.etablissement,
+                role: registrationData.role || 'etudiant',
+              }
+              setRegistrationData(data)
+              try {
+                await register(data)
+                navigate('/register/verification')
+              } catch (err) {
+                setError(err.message || "Erreur lors de l'inscription")
+              }
+            }}
+            disabled={!form.acceptTerms || authLoading}
             className={`
               flex-1 sm:flex-none sm:w-48 md:w-60 lg:w-64
               py-2.5 sm:py-3 rounded-xl font-semibold
               text-xs sm:text-sm text-white transition
-              ${form.acceptTerms
+              ${form.acceptTerms && !authLoading
                 ? 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 cursor-pointer'
                 : 'bg-blue-300 cursor-not-allowed'}
             `}
           >
-            Continuer →
+            {authLoading ? 'Chargement...' : 'Continuer →'}
           </button>
         </div>
 

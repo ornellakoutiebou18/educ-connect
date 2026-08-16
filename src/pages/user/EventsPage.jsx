@@ -5,7 +5,7 @@ import EventCard from '../../components/events/EventCard'
 import EventFilters from '../../components/events/EventFilters'
 import EventCalendar from '../../components/events/EventCalendar'
 import { eventsApi } from '../../services/api'
-import { Grid, Calendar as CalendarIcon, Sparkles } from 'lucide-react'
+import { Grid, Calendar as CalendarIcon } from 'lucide-react'
 
 export default function EventsPage() {
   const [events, setEvents] = useState([])

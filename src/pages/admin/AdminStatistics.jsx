@@ -1,5 +1,6 @@
+import { useState, useEffect } from 'react'
 import AdminLayout from '../../layouts/AdminLayout'
-import { mockAdminStats } from '../../data/mockAdmin'
+import { adminApi } from '../../services/api'
 
 // Mini CSS bar chart component
 function BarChart({ data, valueKey, labelKey, color = 'bg-blue-600', maxOverride }) {
@@ -46,18 +47,38 @@ function HBarChart({ data }) {
 }
 
 export default function AdminStatistics() {
-  const { weekly, topDomains } = mockAdminStats
+  const [stats, setStats] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    adminApi.getStats()
+      .then((data) => { if (active) setStats(data) })
+      .catch(() => { if (active) setError('Impossible de charger les statistiques.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const weekly = stats.weekly || []
+  const topDomains = stats.topDomains || []
   const totalInscrits = weekly.reduce((sum, d) => sum + d.inscrits, 0)
   const totalActifs   = weekly.reduce((sum, d) => sum + d.actifs, 0)
-  const avgActifs     = Math.round(totalActifs / weekly.length)
+  const avgActifs     = weekly.length ? Math.round(totalActifs / weekly.length) : 0
 
   return (
     <AdminLayout>
       <div className="flex flex-col gap-6">
 
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-rose-700 text-sm font-semibold">
+            {error}
+          </div>
+        )}
+
         <div className="border-b border-slate-200/60 pb-4">
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-800 flex items-center gap-2">📈 Statistiques de la plateforme</h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-0.5">Vue analytique des 7 derniers jours</p>
+          <p className="text-slate-500 text-xs sm:text-sm mt-0.5">{loading ? 'Chargement des statistiques…' : 'Vue analytique des 7 derniers jours'}</p>
         </div>
 
         {/* KPI Summary row */}

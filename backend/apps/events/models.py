@@ -25,3 +25,17 @@ class Event(models.Model):
         related_name='events_inscrits'
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class EventComment(models.Model):
+    """Commentaire / question sur un evenement"""
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='comments')
+    auteur = models.ForeignKey('users.User', on_delete=models.CASCADE)
+    contenu = models.TextField()
+    date = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['date']
+
+    def __str__(self):
+        return f"{self.auteur} — {self.contenu[:50]}"

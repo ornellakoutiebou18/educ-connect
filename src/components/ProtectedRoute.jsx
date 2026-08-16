@@ -10,8 +10,8 @@ import { ROUTES } from '../constants/routes'
  * @param {string|string[]} requiredRole - Rôle(s) autorisé(s), optionnel
  * @param {string} redirectTo - Redirection si non autorisé (défaut: /login)
  */
-export default function ProtectedRoute({ children, requiredRole, redirectTo = ROUTES.LOGIN }) {
-  const { isAuthenticated, role, user } = useAuth()
+export default function ProtectedRoute({ children, requiredRole }) {
+  const { isAuthenticated, role } = useAuth()
   const location = useLocation()
 
   // Non authentifié → redirect vers login en mémorisant la destination

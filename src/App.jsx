@@ -9,6 +9,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import LandingPage        from './pages/LandingPage'
 import LoginPage          from './pages/auth/LoginPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
+import ResetPasswordPage  from './pages/auth/ResetPasswordPage'
 
 // Étapes d'inscription
 import Step1Role        from './pages/register-steps/Step1Role'
@@ -51,6 +52,7 @@ function App() {
       <Route path={ROUTES.HOME}   element={<LandingPage />} />
       <Route path={ROUTES.LOGIN}  element={<LoginPage />} />
       <Route path={ROUTES.FORGOT} element={<ForgotPasswordPage />} />
+      <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
 
       {/* ── Inscription ── */}
       <Route path={ROUTES.REGISTER}              element={<Step1Role />} />
@@ -65,16 +67,8 @@ function App() {
         </ProtectedRoute>
       } />
 
-      <Route path={ROUTES.SCHOOL_PUB} element={
-        <ProtectedRoute>
-          <SchoolPubPage />
-        </ProtectedRoute>
-      } />
-      <Route path="/school-pub/:id" element={
-        <ProtectedRoute>
-          <SchoolPubDetailPage />
-        </ProtectedRoute>
-      } />
+      <Route path={ROUTES.SCHOOL_PUB} element={<SchoolPubPage />} />
+      <Route path="/school-pub/:id" element={<SchoolPubDetailPage />} />
 
       <Route path={ROUTES.COMMUNITY_BACHELIERS} element={
         <ProtectedRoute requiredRole={[ROLES.BACHELIER, ROLES.ETUDIANT]}>

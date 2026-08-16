@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import AdminLayout from '../../layouts/AdminLayout'
-import { mockAdminEvents } from '../../data/mockAdmin'
+import { adminApi } from '../../services/api'
 
 const typeCfg = {
   JPO:         { cls: 'bg-blue-100 text-blue-700 border-blue-200' },
@@ -10,7 +10,9 @@ const typeCfg = {
 }
 
 export default function AdminEvents() {
-  const [events, setEvents] = useState(mockAdminEvents)
+  const [events, setEvents] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('Tous')
 
@@ -22,12 +24,33 @@ export default function AdminEvents() {
     return matchFilter && (e.titre.toLowerCase().includes(q) || e.ecole.toLowerCase().includes(q))
   })
 
-  const approveEvent = id => setEvents(prev => prev.map(e => e.id === id ? { ...e, status: 'approved' } : e))
-  const rejectEvent  = id => setEvents(prev => prev.filter(e => e.id !== id))
+  useEffect(() => {
+    let active = true
+    adminApi.getEvents()
+      .then((data) => { if (active) setEvents(data) })
+      .catch(() => { if (active) setError('Impossible de charger les événements.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const rejectEvent = async (id) => {
+    try {
+      await adminApi.deleteEvent(id)
+      setEvents(prev => prev.filter(e => e.id !== id))
+    } catch {
+      setError('Échec de la suppression de l\'événement.')
+    }
+  }
 
   return (
     <AdminLayout>
       <div className="flex flex-col gap-6">
+
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-rose-700 text-sm font-semibold">
+            {error}
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/60 pb-4">
           <div>
@@ -59,10 +82,10 @@ export default function AdminEvents() {
 
         {/* Events list */}
         <div className="flex flex-col gap-4">
-          {filtered.map(ev => {
-            const typStyle = typeCfg[ev.type] || { cls: 'bg-slate-100 text-slate-700 border-slate-200' }
-            const pct = Math.round((ev.inscrits / ev.capacite) * 100)
-            return (
+         {filtered.map(ev => {
+           const typStyle = typeCfg[ev.type] || { cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+           const pct = Math.round((ev.inscrits / ev.capacite) * 100)
+           return (
               <div key={ev.id} className={`bg-white rounded-3xl p-5 border shadow-2xs flex flex-col gap-4 ${
                 ev.status === 'pending' ? 'border-amber-100' : 'border-slate-100'
               }`}>
@@ -84,16 +107,12 @@ export default function AdminEvents() {
                     </div>
                   </div>
 
-                  {/* Actions */}
+                 {/* Actions */}
                   {ev.status === 'pending' && (
                     <div className="flex gap-2 flex-shrink-0">
                       <button onClick={() => rejectEvent(ev.id)}
                         className="border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs px-4 py-2 rounded-xl transition">
                         Rejeter
-                      </button>
-                      <button onClick={() => approveEvent(ev.id)}
-                        className="bg-green-600 hover:bg-green-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-sm">
-                        ✓ Approuver
                       </button>
                     </div>
                   )}
@@ -102,22 +121,26 @@ export default function AdminEvents() {
                 <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">{ev.description}</p>
 
                 {/* Participation bar */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5 text-xs">
-                    <span className="text-slate-700 font-semibold">{ev.inscrits} / {ev.capacite} inscrits</span>
-                    <span className="text-slate-500 font-bold">{pct}%</span>
+                {ev.capacite ? (
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5 text-xs">
+                      <span className="text-slate-700 font-semibold">{ev.inscrits} / {ev.capacite} inscrits</span>
+                      <span className="text-slate-500 font-bold">{pct}%</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2">
+                      <div className="bg-blue-600 h-2 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2">
-                    <div className="bg-blue-600 h-2 rounded-full transition-all" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
+                ) : (
+                  <p className="text-slate-500 text-xs">{ev.inscrits || 0} inscrits</p>
+                )}
               </div>
             )
           })}
 
           {filtered.length === 0 && (
             <div className="bg-white rounded-3xl p-12 border border-slate-100 text-center text-slate-400 text-sm">
-              Aucun événement trouvé
+              {loading ? 'Chargement des événements…' : 'Aucun événement trouvé'}
             </div>
           )}
         </div>

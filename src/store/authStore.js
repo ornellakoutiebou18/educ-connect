@@ -5,7 +5,23 @@
 import { create } from 'zustand';
 import { chatApi } from '../services/api';
 import { authApi } from '../services/api';
-import { ROLE_REDIRECTS } from '../constants/routes';
+
+// Helper : extrait un message lisible depuis une erreur axios/Django
+const extractErrorMessage = (err) => {
+  const data = err.response?.data;
+  if (!data) return err.message || 'Une erreur est survenue.';
+  if (typeof data === 'string') return data;
+  if (data.detail) return data.detail;
+  if (data.email) return `Email : ${Array.isArray(data.email) ? data.email[0] : data.email}`;
+  if (data.password) return `Mot de passe : ${Array.isArray(data.password) ? data.password[0] : data.password}`;
+  if (data.username) return `Nom d'utilisateur : ${Array.isArray(data.username) ? data.username[0] : data.username}`;
+  const firstKey = Object.keys(data)[0];
+  if (firstKey) {
+    const val = data[firstKey];
+    return `${firstKey} : ${Array.isArray(val) ? val[0] : val}`;
+  }
+  return 'Une erreur est survenue.';
+};
 
 export const useAuthStore = create((set, get) => ({
   // ── Auth State ──
@@ -13,6 +29,11 @@ export const useAuthStore = create((set, get) => ({
   isAuthenticated: false,
   authLoading:     false,
   authError:       null,
+
+  // ── Registration State ──
+  registrationData: {},
+  devVerificationCode: null, // Code OTP affiché en mode développement (DEBUG=True)
+  setRegistrationData: (data) => set((state) => ({ registrationData: { ...state.registrationData, ...data } })),
 
   // ── Chat State (héritage) ──
   users:          [],
@@ -39,8 +60,9 @@ export const useAuthStore = create((set, get) => ({
       });
       return result.user;
     } catch (err) {
-      set({ authError: err.message, authLoading: false });
-      throw err;
+      const msg = extractErrorMessage(err);
+      set({ authError: msg, authLoading: false });
+      throw new Error(msg, { cause: err });
     }
   },
 
@@ -57,8 +79,9 @@ export const useAuthStore = create((set, get) => ({
       });
       return result.user;
     } catch (err) {
-      set({ authError: err.message, authLoading: false });
-      throw err;
+      const msg = extractErrorMessage(err);
+      set({ authError: msg, authLoading: false });
+      throw new Error(msg, { cause: err });
     }
   },
 
@@ -76,6 +99,7 @@ export const useAuthStore = create((set, get) => ({
         activeContactId: null,
         authLoading:     false,
         authError:       null,
+        devVerificationCode: null,
       });
     } catch (err) {
       set({ authError: err.message, authLoading: false });
@@ -87,11 +111,54 @@ export const useAuthStore = create((set, get) => ({
     set({ authLoading: true, authError: null });
     try {
       const result = await authApi.register(data);
-      set({ authLoading: false });
+      // Stocker le code OTP dev si renvoyé par le backend (DEBUG=True)
+      if (result.dev_verification_code) {
+        set({ devVerificationCode: result.dev_verification_code });
+      }
+      set({ authLoading: false }); // Pas encore connecté, attente vérification
       return result;
     } catch (err) {
-      set({ authError: err.message, authLoading: false });
-      throw err;
+      const msg = extractErrorMessage(err);
+      set({ authError: msg, authLoading: false });
+      throw new Error(msg, { cause: err });
+    }
+  },
+
+  // Vérification email
+  verifyEmail: async (code) => {
+    set({ authLoading: true, authError: null });
+    try {
+      const email = get().registrationData.email;
+      const result = await authApi.verifyEmail(email, code);
+      set({ 
+        authLoading: false, 
+        isAuthenticated: true, 
+        currentUser: result.user,
+        devVerificationCode: null, // Nettoyer le code après vérification
+      });
+      return result;
+    } catch (err) {
+      const msg = extractErrorMessage(err);
+      set({ authError: msg, authLoading: false });
+      throw new Error(msg, { cause: err });
+    }
+  },
+
+  // Renvoyer un code de vérification
+  resendCode: async (email) => {
+    set({ authLoading: true, authError: null });
+    try {
+      const result = await authApi.resendCode(email);
+      // Stocker le code OTP dev si renvoyé par le backend (DEBUG=True)
+      if (result.dev_verification_code) {
+        set({ devVerificationCode: result.dev_verification_code });
+      }
+      set({ authLoading: false, authError: null });
+      return result;
+    } catch (err) {
+      const msg = extractErrorMessage(err);
+      set({ authError: msg, authLoading: false });
+      throw new Error(msg, { cause: err });
     }
   },
 
@@ -125,7 +192,7 @@ export const useAuthStore = create((set, get) => ({
   fetchInitialData: async () => {
     set({ loading: true, error: null });
     try {
-      const currentUser = await chatApi.getCurrentUser();
+      await chatApi.getCurrentUser();
       const allUsers    = await chatApi.getUsers();
       const invitations = await chatApi.getInvitations();
 
@@ -208,6 +275,23 @@ export const useAuthStore = create((set, get) => ({
       console.error('Failed to refetch messages', err);
     }
   },
+
+  // ─────── Real-time chat (WebSocket) ───────
+  typingContact: null,
+
+  appendMessage: (msg) => set((state) => {
+    // Dedupe par id (le consumer echo le message a l'expediteur aussi)
+    if (state.messages.some((m) => String(m.id) === String(msg.id))) return {};
+    return { messages: [...state.messages, msg] };
+  }),
+
+  setTyping: (contactId) => set({ typingContact: contactId }),
+
+  markReadLocally: (contactId) => set((state) => ({
+    messages: state.messages.map((m) =>
+      m.senderId === contactId ? { ...m, status: 'read' } : m
+    ),
+  })),
 }));
 
 // Setup window listener for simulated message auto-replies

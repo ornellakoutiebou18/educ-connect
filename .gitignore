@@ -27,4 +27,8 @@ coverage/
 
 # SQLite dev db
 *.sqlite3
+
+# Django build artifacts (collectstatic / media)
+backend/staticfiles/
+backend/media/
 .codebuddy

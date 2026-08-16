@@ -33,7 +33,7 @@ apiClient.interceptors.response.use(
           localStorage.setItem('edu_auth_token', response.data.access);
           originalRequest.headers.Authorization = `Bearer ${response.data.access}`;
           return apiClient(originalRequest);
-        } catch (refreshError) {
+        } catch {
           // Si le refresh échoue, on déconnecte
           localStorage.removeItem('edu_auth_token');
           localStorage.removeItem('edu_refresh_token');
@@ -69,8 +69,32 @@ export const authRealApi = {
   },
   register: async (data) => {
     const res = await apiClient.post(ENDPOINTS.REGISTER, data);
+    if (res.data.token) {
+      localStorage.setItem('edu_auth_token', res.data.token);
+      localStorage.setItem('edu_refresh_token', res.data.refresh);
+    }
     return res.data;
   },
+ forgotPassword: async (email) => {
+   const res = await apiClient.post(ENDPOINTS.FORGOT, { email });
+   return res.data;
+ },
+ resetPassword: async (token, password, password2) => {
+   const res = await apiClient.post(ENDPOINTS.RESET_PASSWORD, { token, password, password2 });
+   return res.data;
+ },
+ verifyEmail: async (email, code) => {
+   const res = await apiClient.post(ENDPOINTS.VERIFY_EMAIL, { email, code });
+   if (res.data.token) {
+     localStorage.setItem('edu_auth_token', res.data.token);
+     localStorage.setItem('edu_refresh_token', res.data.refresh);
+   }
+   return res.data;
+  },
+  resendCode: async (email) => {
+    const res = await apiClient.post(ENDPOINTS.RESEND_CODE, { email });
+    return res.data;
+  }
 };
 
 export const schoolsRealApi = {
@@ -122,7 +146,7 @@ export const eventsRealApi = {
   },
   toggleParticipation: async (eventId) => {
     const res = await apiClient.post(ENDPOINTS.EVENT_PARTICIPATE(eventId));
-    return res.data; // TODO: the backend route in the original urls was /api/events/{id}/participer/. Wait, the route name in ENDPOINTS is /events/${id}/participate/
+    return res.data;
   },
   addComment: async (eventId, contenu) => {
     const res = await apiClient.post(ENDPOINTS.EVENT_COMMENTS(eventId), { contenu });
@@ -130,18 +154,58 @@ export const eventsRealApi = {
   },
 };
 
+// -- Adaptateurs backend -> frontend pour le chat (normalisation des formes) --
+const adaptChatUser = (u) => ({
+  id: u.id,
+  username: u.username,
+  name: (u.first_name || u.prenom || '') + ' ' + (u.last_name || u.nom || ''),
+  prenom: u.first_name || u.prenom || '',
+  nom: u.last_name || u.nom || '',
+  role: u.role,
+  avatar: u.avatar_initiale || (u.first_name ? u.first_name[0].toUpperCase() : 'U'),
+  avatarColor: u.avatar_color || 'from-blue-600 to-indigo-600',
+  institution: u.institution || '',
+  domain: u.domain || '',
+  location: u.location || '',
+  email: u.email,
+  telephone: u.telephone || '',
+  bio: u.bio || '',
+})
+
+const adaptInvitation = (inv) => ({
+  id: inv.id,
+  status: inv.statut === 'acceptee' ? 'accepted' : inv.statut === 'refusee' ? 'declined' : 'pending',
+  statut: inv.statut,
+  senderId: inv.sender && inv.sender.id,
+  receiverId: inv.receiver && inv.receiver.id,
+  sender: inv.sender,
+  receiver: inv.receiver,
+  message: inv.message || '',
+  date: inv.date,
+})
+
+const adaptMessage = (m) => ({
+  id: m.id,
+  senderId: m.sender && m.sender.id,
+  content: m.contenu || m.content || '',
+  contenu: m.contenu,
+  timestamp: m.date ? new Date(m.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+  date: m.date ? new Date(m.date).toLocaleDateString('fr-FR') : '',
+  status: m.est_lu ? 'read' : 'sent',
+})
+
 export const chatRealApi = {
   getUsers: async () => {
     const res = await apiClient.get(ENDPOINTS.USERS);
-    return res.data;
+    return res.data.map(adaptChatUser);
   },
   getInvitations: async () => {
     const res = await apiClient.get(ENDPOINTS.CHAT_INVITATIONS);
-    return res.data;
+    return res.data.map(adaptInvitation);
   },
   sendInvitation: async (receiverId, message) => {
     const res = await apiClient.post(ENDPOINTS.CHAT_INVITATIONS, { receiver_id: receiverId, message });
-    return res.data;
+    return adaptInvitation(res.data);
   },
   respondToInvitation: async (invitationId, status) => {
     const res = await apiClient.post(ENDPOINTS.CHAT_INVITATION_RESPOND(invitationId), { statut: status });
@@ -157,7 +221,7 @@ export const chatRealApi = {
     if (!conv) return [];
     
     const msgsRes = await apiClient.get(ENDPOINTS.CHAT_MESSAGES(conv.id));
-    return msgsRes.data;
+    return msgsRes.data.map(adaptMessage);
   },
   sendMessage: async (contactId, content) => {
     const res = await apiClient.get(ENDPOINTS.CHAT_CONVERSATIONS);
@@ -166,10 +230,229 @@ export const chatRealApi = {
     if (!conv) throw new Error("Conversation non trouvée");
 
     const msgRes = await apiClient.post(ENDPOINTS.CHAT_MESSAGES(conv.id), { contenu: content });
-    return msgRes.data;
+    return adaptMessage(msgRes.data);
   },
   getCurrentUser: async () => {
     const res = await apiClient.get(ENDPOINTS.ME);
     return res.data;
   }
+};
+
+// ── Adaptateurs backend → frontend (normalisation des formes de données) ────
+
+const NOTIF_ICONS = {
+  message: '💬',
+  invitation: '✉️',
+  event: '📅',
+  community: '👥',
+  system: '⚙️',
+};
+
+const tempsRelatif = (isoDate) => {
+  if (!isoDate) return '';
+  const diff = (Date.now() - new Date(isoDate).getTime()) / 1000;
+  if (diff < 60) return "À l'instant";
+  if (diff < 3600) return `il y a ${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)} h`;
+  const jours = Math.floor(diff / 86400);
+  if (jours < 30) return `il y a ${jours} j`;
+  return new Date(isoDate).toLocaleDateString('fr-FR');
+};
+
+const adaptNotification = (n) => ({
+  id: n.id,
+  type: n.type,
+  titre: n.titre,
+  contenu: n.contenu,
+  est_lue: n.lus,
+  icon: NOTIF_ICONS[n.type] || NOTIF_ICONS.system,
+  temps_relatif: tempsRelatif(n.date),
+  lien: n.lien || '',
+});
+
+const adaptProfile = (u) => ({
+  id: u.id,
+  prenom: u.prenom || u.first_name || '',
+  nom: u.nom || u.last_name || '',
+  email: u.email || '',
+  role: u.role || '',
+  bio: u.bio || '',
+  avatar: u.avatar_initiale || (u.prenom ? u.prenom.charAt(0).toUpperCase() : 'U'),
+  avatarColor: u.avatar_color || 'from-blue-500 to-indigo-600',
+  institution: u.institution || '',
+  domain: u.domain || '',
+  location: u.location || '',
+  telephone: u.telephone || '',
+  statut_verification: u.statut_verification,
+  date_inscription: u.date_joined || '',
+  doc_verification: u.doc_verification || '',
+});
+
+export const notificationsRealApi = {
+  getNotifications: async () => {
+    const res = await apiClient.get(ENDPOINTS.NOTIFICATIONS);
+    return res.data.map(adaptNotification);
+  },
+  markAsRead: async (id) => {
+    const res = await apiClient.post(ENDPOINTS.NOTIFICATION_READ(id));
+    return adaptNotification(res.data);
+  },
+  markAllAsRead: async () => {
+    const res = await apiClient.post(ENDPOINTS.NOTIFICATIONS_READ_ALL);
+    return res.data;
+  },
+  getUnreadCount: async () => {
+    const list = await notificationsRealApi.getNotifications();
+    return list.filter((n) => !n.est_lue).length;
+  },
+};
+
+export const profileRealApi = {
+  getProfile: async () => {
+    const res = await apiClient.get(ENDPOINTS.ME);
+    return adaptProfile(res.data);
+  },
+  updateProfile: async (data) => {
+    const payload = {
+      prenom: data.prenom,
+      nom: data.nom,
+      bio: data.bio,
+      institution: data.institution,
+      domain: data.domain,
+      location: data.location,
+      telephone: data.telephone,
+    };
+    const res = await apiClient.patch(ENDPOINTS.ME, payload);
+    return adaptProfile(res.data);
+  },
+};
+
+// ── Admin (back-office) — adaptateurs backend → frontend ────────────────────
+// Le backend sérialise déjà les champs attendus (prenom/nom/avatar/status/
+// inscription via AdminUserSerializer, etc.) ; on normalise seulement les
+// différences de nommage pour coller aux formes attendues par les pages admin.
+
+const ROLE_LABELS = {
+  bachelier: 'Bachelier',
+  etudiant: 'Étudiant',
+  admin: 'Administrateur',
+};
+
+const EVENT_TYPE_LABELS = {
+  porte_ouverte: 'JPO',
+  conference: 'Conférence',
+  festif: 'Festif',
+  forum: 'Forum',
+};
+
+const adaptAdminUser = (u) => ({
+  id: u.id,
+  avatar: u.avatar,
+  prenom: u.prenom,
+  nom: u.nom,
+  email: u.email,
+  role: ROLE_LABELS[u.role] || u.role || '',
+  ville: u.ville,
+  status: u.status,
+  doc: u.doc,
+  inscription: u.inscription,
+});
+
+const adaptAdminSchool = (s) => ({
+  id: s.id,
+  sigle: s.sigle,
+  nom: s.nom,
+  ville: s.ville,
+  type: s.type,
+  domaine: s.domaine,
+  etudiants: s.nombre_etudiants,
+  note: s.note_moyenne,
+  sponsor: s.est_featured,
+  status: s.status,
+  datePartenarit: s.datePartenarit,
+});
+
+const adaptAdminEvent = (e) => ({
+  id: e.id,
+  titre: e.titre,
+  ecole: e.ecole,
+  ville: e.ville,
+  type: EVENT_TYPE_LABELS[e.type] || e.type || '',
+  date: e.date,
+  heure: e.heure,
+  description: e.description,
+  inscrits: e.inscrits || 0,
+  status: e.status,
+});
+
+const adaptAdminReport = (r) => ({
+  id: r.id,
+  type: r.type,
+  auteur: r.auteur,
+  contenu: r.contenu,
+  signalePar: r.signalePar,
+  raison: r.raison,
+  date: r.date,
+  status: r.status,
+});
+
+export const adminRealApi = {
+  // Tableau de bord
+  getDashboard: async () => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_DASHBOARD);
+    const d = res.data;
+    return {
+      stats: d.stats,
+      recentUsers: (d.recentUsers || []).map(adaptAdminUser),
+      recentEvents: (d.recentEvents || []).map(adaptAdminEvent),
+    };
+  },
+
+  // Utilisateurs
+  getUsers: async (params) => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_USERS, { params });
+    return res.data.map(adaptAdminUser);
+  },
+  updateUserStatus: async (id, status) => {
+    const res = await apiClient.post(ENDPOINTS.ADMIN_USER_STATUS(id), { status });
+    return adaptAdminUser(res.data);
+  },
+
+  // Établissements
+  getSchools: async (params) => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_SCHOOLS, { params });
+    return res.data.map(adaptAdminSchool);
+  },
+  toggleSchoolSponsor: async (id) => {
+    const res = await apiClient.post(ENDPOINTS.ADMIN_SCHOOL_SPONSOR(id));
+    return res.data; // { est_featured }
+  },
+  deleteSchool: async (id) => {
+    await apiClient.delete(ENDPOINTS.ADMIN_SCHOOL_DETAIL(id));
+  },
+
+  // Événements
+  getEvents: async (params) => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_EVENTS, { params });
+    return res.data.map(adaptAdminEvent);
+  },
+  deleteEvent: async (id) => {
+    await apiClient.delete(ENDPOINTS.ADMIN_EVENT_DETAIL(id));
+  },
+
+  // Modération (signalements)
+  getReports: async (params) => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_REPORTS, { params });
+    return res.data.map(adaptAdminReport);
+  },
+  updateReportStatus: async (id, status) => {
+    const res = await apiClient.post(ENDPOINTS.ADMIN_REPORT_STATUS(id), { status });
+    return adaptAdminReport(res.data);
+  },
+
+  // Statistiques
+  getStats: async () => {
+    const res = await apiClient.get(ENDPOINTS.ADMIN_STATISTICS);
+    return res.data; // { weekly, topDomains, totals }
+  },
 };

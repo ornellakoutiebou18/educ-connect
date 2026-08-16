@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -24,40 +25,55 @@ if str(BASE_DIR) not in sys.path:
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-*!1ny9=b18hx)0q$+s1aq(xd&%s0(4m6i%ux5f5*rm%vl24zyl'
+# Configuration pilotee par variables d'environnement (deploiement Render/Vercel).
+# En local, les valeurs par defaut conservent le comportement de developpement.
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-*!1ny9=b18hx)0q$+s1aq(xd&%s0(4m6i%ux5f5*rm%vl24zyl',
+)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# DJANGO_DEBUG : 'True' en local (defaut), 'False' en production.
+DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = []
+# En production : DJANGO_ALLOWED_HOSTS = "educonnect-backend.onrender.com,educonnect.fr"
+_allowed_hosts = ['localhost', '127.0.0.1', '.onrender.com']
+_allowed_hosts += [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
+ALLOWED_HOSTS = _allowed_hosts
 
 
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',  # Serveur ASGI (remplace runserver pour les WebSockets)
+    'channels',  # Django Channels (chat temps reel)
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    
+
     # Third-party apps
     'rest_framework',
     'rest_framework_simplejwt',
     'corsheaders',
-    
+
+    # Token blacklist (deconnexion JWT validee)
+    'rest_framework_simplejwt.token_blacklist',
+
     # Local apps
     'apps.events',
     'apps.users',
     'apps.chat',
     'apps.community',
     'apps.school_pub',
+    'apps.notifications',
+    'apps.admin_api',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # servir les statics en prod (DEBUG=False)
     'corsheaders.middleware.CorsMiddleware',  # CORS support - mettre au début
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -85,15 +101,34 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.educonnect_backend.wsgi.application'
+ASGI_APPLICATION = 'config.educonnect_backend.asgi.application'
+
+# Django Channels — channel layer pour le chat temps reel.
+# En dev local : InMemoryChannelLayer (pas de Redis requis, single-process).
+# En prod : si DJANGO_REDIS_URL est fourni (Render Redis), on bascule sur Redis.
+_REDIS_URL = os.environ.get('DJANGO_REDIS_URL')
+if _REDIS_URL:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {'hosts': [_REDIS_URL]},
+        }
+    }
+else:
+    CHANNEL_LAYERS = {
+        'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}
+    }
 
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+# En production (Render) : monter un disque persistent et exporter DB_PATH=/var/data/db.sqlite3
+_DB_PATH = os.environ.get('DB_PATH')
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': Path(_DB_PATH) if _DB_PATH else (BASE_DIR / 'db.sqlite3'),
     }
 }
 
@@ -135,11 +170,39 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # collectstatic (production)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Servir les fichiers statiques en production via WhiteNoise (Django 6 : cle 'staticfiles' de STORAGES)
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+
 # settings.py
 from datetime import timedelta
+
+# Email : console en dev (les mails s'affichent dans la console du serveur),
+# SMTP en production si DJANGO_EMAIL_HOST est fourni (lié à la rec 8.4).
+if os.environ.get('DJANGO_EMAIL_HOST'):
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = os.environ.get('DJANGO_EMAIL_HOST')
+    EMAIL_PORT = int(os.environ.get('DJANGO_EMAIL_PORT', '587'))
+    EMAIL_HOST_USER = os.environ.get('DJANGO_EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('DJANGO_EMAIL_HOST_PASSWORD', '')
+    EMAIL_USE_TLS = os.environ.get('DJANGO_EMAIL_USE_TLS', 'true').lower() in ('1', 'true', 'yes')
+    DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf')
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    DEFAULT_FROM_EMAIL = 'noreply@educonnect.bf'
+
+# URL du frontend (pour construire les liens de réinitialisation de mot de passe en prod).
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
@@ -151,6 +214,11 @@ SIMPLE_JWT = {
 
 # Rate limiting
 REST_FRAMEWORK = {
+    # Authentification JWT activee globalement (fix B1 : sans cela, les tokens
+    # Bearer envoyes par le frontend etaient ignores -> 403 sur tous les endpoints proteges)
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.AnonRateThrottle',
         'rest_framework.throttling.UserRateThrottle'
@@ -162,7 +230,16 @@ REST_FRAMEWORK = {
 }
 
 # CORS — autoriser le frontend React à appeler l'API
-CORS_ALLOWED_ORIGINS = [
+# En production : DJANGO_CORS_ORIGINS = "https://educonnect.vercel.app,https://educonnect.fr"
+_CORS_DEFAULTS = [
     "http://localhost:5173",     # Vite en dev
     "https://educonnect.fr",     # production
 ]
+_cors_env = os.environ.get('DJANGO_CORS_ORIGINS', '')
+CORS_ALLOWED_ORIGINS = _CORS_DEFAULTS + [o.strip() for o in _cors_env.split(',') if o.strip()]
+
+# Securite production (uniquement quand DEBUG=False ; Render force deja le HTTPS, pas de SECURE_SSL_REDIRECT)
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True

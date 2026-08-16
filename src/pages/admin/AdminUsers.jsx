@@ -1,18 +1,30 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import AdminLayout from '../../layouts/AdminLayout'
-import { mockAdminUsers } from '../../data/mockAdmin'
+import { adminApi } from '../../services/api'
 
 const statusCfg = {
   verified:  { label: 'Vérifié',   cls: 'bg-green-100 text-green-800 border-green-200'  },
   pending:   { label: 'En attente', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+  rejected:  { label: 'Rejeté',    cls: 'bg-orange-100 text-orange-800 border-orange-200' },
   suspended: { label: 'Suspendu',  cls: 'bg-rose-100 text-rose-800 border-rose-200'     },
 }
 
 export default function AdminUsers() {
-  const [users, setUsers] = useState(mockAdminUsers)
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('Tous')
   const [selected, setSelected] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    adminApi.getUsers()
+      .then((data) => { if (active) setUsers(data) })
+      .catch(() => { if (active) setError('Impossible de charger les utilisateurs.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
 
   const filtered = users.filter(u => {
     const matchStatus = filterStatus === 'Tous' || u.status === filterStatus.toLowerCase()
@@ -20,7 +32,13 @@ export default function AdminUsers() {
     return matchStatus && (u.nom.toLowerCase().includes(q) || u.prenom.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
   })
 
-  const updateStatus = (id, newStatus) => {
+  const updateStatus = async (id, newStatus) => {
+    try {
+      await adminApi.updateUserStatus(id, newStatus)
+    } catch {
+      setError('Échec de la mise à jour du statut.')
+      return
+    }
     setUsers(prev => prev.map(u => u.id === id ? { ...u, status: newStatus } : u))
     if (selected?.id === id) setSelected(prev => ({ ...prev, status: newStatus }))
   }
@@ -28,6 +46,12 @@ export default function AdminUsers() {
   return (
     <AdminLayout>
       <div className="flex flex-col gap-6">
+
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-rose-700 text-sm font-semibold">
+            {error}
+          </div>
+        )}
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/60 pb-4">
@@ -125,7 +149,9 @@ export default function AdminUsers() {
                 </tbody>
               </table>
               {filtered.length === 0 && (
-                <div className="text-center py-12 text-slate-400 text-sm">Aucun utilisateur trouvé</div>
+                <div className="text-center py-12 text-slate-400 text-sm">
+                  {loading ? 'Chargement des utilisateurs…' : 'Aucun utilisateur trouvé'}
+                </div>
               )}
             </div>
           </div>
