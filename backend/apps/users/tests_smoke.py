@@ -11,7 +11,7 @@ Ecrit un rapport detaille dans C:/tmp/educonnect_smoke.txt ET l'imprime.
 import os
 from datetime import timedelta
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -260,3 +260,42 @@ class EduConnectSmokeTest(TestCase):
             report += f"\n(Impossible d'ecrire le rapport: {e})"
         print(report)
         self.assertTrue(passed, "Smoke test: au moins un controle a echoue.")
+
+    @override_settings(DEBUG=True)
+    def test_google_auth_dev_bypass_and_uniqueness(self):
+        """Vérifie le flux d'authentification Google (bypass dev + unicité username)."""
+        client = APIClient()
+
+        # 1. Requête sans token -> 400
+        r = client.post("/api/auth/google/", {}, format="json")
+        self.assertEqual(r.status_code, 400)
+
+        # 2. Token invalide -> 400
+        r = client.post("/api/auth/google/", {"id_token": "invalid_token"}, format="json")
+        self.assertEqual(r.status_code, 400)
+
+        # 3. Dev token -> 200 (Création d'un premier utilisateur)
+        email1 = "google_tester@example.com"
+        r = client.post("/api/auth/google/", {"id_token": f"dev_google_token_{email1}"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data["user"]["email"], email1)
+        # Le nom d'utilisateur doit être généré à partir de l'email
+        username1 = r.data["user"]["username"]
+        self.assertEqual(username1, "google_tester")
+        self.assertEqual(r.data["user"]["statut_verification"], "verified")
+
+        # 4. Dev token identique -> 200 (Connexion de l'utilisateur existant)
+        r = client.post("/api/auth/google/", {"id_token": f"dev_google_token_{email1}"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data["user"]["username"], username1)
+
+        # 5. Deuxième utilisateur avec préfixe identique mais email différent (collision username)
+        email2 = "google.tester@another.com"
+        r = client.post("/api/auth/google/", {"id_token": f"dev_google_token_{email2}"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data["user"]["email"], email2)
+        username2 = r.data["user"]["username"]
+        # Doit être unique et ne pas entrer en conflit
+        self.assertNotEqual(username1, username2)
+        self.assertEqual(r.data["user"]["statut_verification"], "verified")
+

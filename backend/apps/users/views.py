@@ -11,6 +11,12 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 import random
 import logging
+try:
+    from google.oauth2 import id_token as google_id_token
+    from google.auth.transport import requests as google_requests
+except Exception:
+    google_id_token = None
+    google_requests = None
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +102,85 @@ class LoginView(APIView):
             'token': str(refresh.access_token),
             'refresh': str(refresh),
         })
+
+
+class GoogleAuthView(APIView):
+    """POST /api/auth/google/ — Authentification via Google id_token (SPA flow).
+
+    Expects JSON {id_token: "<JWT from Google Identity Services>"}.
+    Verifie l'id_token avec la librairie `google-auth` puis cree/recupere l'utilisateur.
+    Retourne les tokens JWT (SimpleJWT).
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        token = request.data.get('id_token', '').strip()
+        if not token:
+            return Response({'detail': 'id_token requis.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Dev mode mock bypass
+        is_dev_token = settings.DEBUG and token.startswith('dev_google_token_')
+
+        if not is_dev_token:
+            if google_id_token is None or google_requests is None:
+                return Response({'detail': 'google-auth ou ses dependances (requests) non installes sur le serveur.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            try:
+                request_adapter = google_requests.Request()
+                # audience validation using env var GOOGLE_CLIENT_ID if present
+                audience = getattr(settings, 'GOOGLE_CLIENT_ID', None) or None
+                info = google_id_token.verify_oauth2_token(token, request_adapter, audience)
+            except Exception as e:
+                logger.error(f"Google Token Verification Error: {e}")
+                return Response({'detail': 'id_token invalide.'}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            # Dev token format: dev_google_token_email@example.com
+            email = token.replace('dev_google_token_', '')
+            info = {
+                'email': email,
+                'given_name': email.split('@')[0].capitalize(),
+                'family_name': 'GoogleDev',
+            }
+
+        email = info.get('email')
+        if not email:
+            return Response({'detail': "Email absent dans le token Google."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            # Generate a unique username based on the email prefix
+            base_username = email.split('@')[0]
+            # Replace special characters in username to be safe
+            import re
+            base_username = re.sub(r'[^a-zA-Z0-9_\-\+]', '_', base_username)
+            username = base_username
+            counter = 1
+            while User.objects.filter(username=username).exists():
+                username = f"{base_username}_{counter}"
+                counter += 1
+
+            # Creer un nouvel utilisateur a partir des claims Google
+            user = User(
+                username=username,
+                email=email,
+                first_name=info.get('given_name', ''),
+                last_name=info.get('family_name', ''),
+            )
+            user.set_unusable_password()
+            # Marquer l'email comme vérifié
+            try:
+                user.statut_verification = 'verified'
+            except Exception:
+                pass
+            user.save()
+
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            'user': UserSerializer(user).data,
+            'token': str(refresh.access_token),
+            'refresh': str(refresh),
+        })
+
 
 class VerifyEmailView(APIView):
     """POST /api/auth/verify-email/ — Vérifier le code OTP reçu par email"""

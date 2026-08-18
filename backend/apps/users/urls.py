@@ -10,6 +10,7 @@ router.register(r'users', views.UserViewSet, basename='user')
 auth_urlpatterns = [
     path('register/', views.RegisterView.as_view(),  name='auth-register'),
     path('login/',    views.LoginView.as_view(),     name='auth-login'),
+    path('google/',   views.GoogleAuthView.as_view(), name='auth-google'),
     path('verify-email/', views.VerifyEmailView.as_view(), name='auth-verify-email'),
     path('resend-code/', views.ResendCodeView.as_view(), name='auth-resend-code'),
     path('logout/',   views.LogoutView.as_view(),    name='auth-logout'),

@@ -17,9 +17,22 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # Remonter au répertoire educonnect_backend
 
+# Charger les variables d'environnement depuis backend/.env ou .env s'ils existent
+_env_path = BASE_DIR / 'backend' / '.env'
+if not _env_path.exists():
+    _env_path = BASE_DIR / '.env'
+if _env_path.exists():
+    with open(_env_path, 'r', encoding='utf-8') as _f:
+        for _line in _f:
+            _line = _line.strip()
+            if _line and not _line.startswith('#') and '=' in _line:
+                _k, _v = _line.split('=', 1)
+                os.environ[_k.strip()] = _v.strip()
+
 # Add the educonnect_backend directory to sys.path
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
+
 
 
 # Quick-start development settings - unsuitable for production
@@ -203,6 +216,9 @@ else:
 
 # URL du frontend (pour construire les liens de réinitialisation de mot de passe en prod).
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
+
+# Google OAuth verification (id_token audience). Configure in env for production.
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),

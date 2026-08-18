@@ -26,6 +26,7 @@ export const ENDPOINTS = {
   ME:       '/auth/me/',
   FORGOT:   '/auth/forgot-password/',
   RESET_PASSWORD: '/auth/reset-password/',
+  GOOGLE: '/auth/google/',
 
   // Users
   USERS:        '/users/',

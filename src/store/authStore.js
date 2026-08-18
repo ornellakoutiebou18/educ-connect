@@ -183,6 +183,19 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  // Centralise le stockage des tokens et l'initialisation de l'état auth
+  setAuthFromResponse: (data) => {
+    try {
+      if (data.token) localStorage.setItem('edu_auth_token', data.token);
+      if (data.refresh) localStorage.setItem('edu_refresh_token', data.refresh);
+      set({ currentUser: data.user || null, isAuthenticated: !!data.user });
+      // Kick off fetching chat data in background
+      get().fetchInitialData().catch(() => {});
+    } catch {
+      // ignore storage errors silently
+    }
+  },
+
   clearError: () => set({ authError: null, error: null }),
 
   // ─────────────────────────────────────────────────────────────────────────
