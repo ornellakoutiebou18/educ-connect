@@ -147,7 +147,7 @@ export const schoolsRealApi = {
     const res = await apiClient.post(ENDPOINTS.SCHOOL_REVIEWS(schoolId), data);
     return adaptReview(res.data);
   },
-  incrementViews: async (_id) => {
+  incrementViews: async () => {
     return { success: true };
   },
 };
@@ -237,7 +237,7 @@ export const eventsRealApi = {
     const res = await apiClient.post(ENDPOINTS.EVENT_COMMENTS(eventId), { contenu });
     return adaptEventComment(res.data);
   },
-  isParticipating: (_id) => false,
+  isParticipating: () => false,
 };
 
 // -- Adaptateurs backend -> frontend pour le chat (normalisation des formes) --

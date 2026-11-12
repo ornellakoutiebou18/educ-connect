@@ -1,15 +1,13 @@
 // ── src/pages/user/DashboardPage.jsx ─────────────────────────────────────────
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import UserLayout from '../../layouts/UserLayout'
 import { useAuth } from '../../hooks/useAuth'
 import { schoolsApi, eventsApi, communityApi, chatApi } from '../../services/api'
-import iconSchool from '../../assets/icon-school.png'
 import { Building2, Calendar, MessageCircle, Mail, ArrowRight, Sparkles, Send } from 'lucide-react'
 
 export default function DashboardPage() {
   const { user, isBachelier, isEtudiant, role } = useAuth()
-  const navigate = useNavigate()
 
   const [loading, setLoading] = useState(true)
   const [schools, setSchools] = useState([])
