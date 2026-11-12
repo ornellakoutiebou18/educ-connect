@@ -12,9 +12,18 @@ const extractErrorMessage = (err) => {
   if (!data) return err.message || 'Une erreur est survenue.';
   if (typeof data === 'string') return data;
   if (data.detail) return data.detail;
-  if (data.email) return `Email : ${Array.isArray(data.email) ? data.email[0] : data.email}`;
+  if (data.email) {
+    const val = Array.isArray(data.email) ? data.email[0] : data.email;
+    return `Email : ${val}`;
+  }
+  if (data.username) {
+    const val = Array.isArray(data.username) ? data.username[0] : data.username;
+    if (typeof val === 'string' && (val.toLowerCase().includes('already exists') || val.toLowerCase().includes('déjà'))) {
+      return 'Email : Cette adresse email est déjà associée à un compte. Veuillez vous connecter.';
+    }
+    return `Identifiant : ${val}`;
+  }
   if (data.password) return `Mot de passe : ${Array.isArray(data.password) ? data.password[0] : data.password}`;
-  if (data.username) return `Nom d'utilisateur : ${Array.isArray(data.username) ? data.username[0] : data.username}`;
   const firstKey = Object.keys(data)[0];
   if (firstKey) {
     const val = data[firstKey];

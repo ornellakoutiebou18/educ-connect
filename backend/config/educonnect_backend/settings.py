@@ -136,14 +136,31 @@ else:
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-# En production (Render) : monter un disque persistent et exporter DB_PATH=/var/data/db.sqlite3
+# Support de PostgreSQL pour la mise en production à grande échelle (Scalabilité)
+# et fallback transparent sur SQLite pour le développement local.
+_DATABASE_URL = os.environ.get('DATABASE_URL')
 _DB_PATH = os.environ.get('DB_PATH')
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': Path(_DB_PATH) if _DB_PATH else (BASE_DIR / 'db.sqlite3'),
+
+if _DATABASE_URL and (_DATABASE_URL.startswith('postgres://') or _DATABASE_URL.startswith('postgresql://')):
+    from urllib.parse import urlparse
+    _url = urlparse(_DATABASE_URL)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': _url.path.lstrip('/'),
+            'USER': _url.username,
+            'PASSWORD': _url.password,
+            'HOST': _url.hostname,
+            'PORT': _url.port or 5432,
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': Path(_DB_PATH) if _DB_PATH else (BASE_DIR / 'db.sqlite3'),
+        }
+    }
 
 # Custom user model
 AUTH_USER_MODEL = 'users.User'

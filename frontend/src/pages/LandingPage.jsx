@@ -110,6 +110,10 @@ function LandingPage() {
 
           {/* Liens nav */}
           <div className="hidden md:flex items-center gap-6 text-sm text-white/70">
+            <Link to="/school-pub" className="text-white hover:text-blue-400 font-semibold transition flex items-center gap-1.5">
+              <span>🏛️</span>
+              <span>Universités</span>
+            </Link>
             <a href="#features" className="hover:text-white transition">Fonctionnalités</a>
             <a href="#partners" className="hover:text-white transition">Partenaires</a>
             <a href="#actualites" className="hover:text-white transition">Actualités</a>
@@ -157,16 +161,23 @@ function LandingPage() {
           {/* CTA buttons */}
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-center">
             <Link
-              to="/register"
-              className="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-2xl px-7 py-3.5 text-sm sm:text-base shadow-2xl shadow-blue-600/40 transition hover:scale-105 active:scale-95 whitespace-nowrap"
+              to="/school-pub"
+              className="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-2xl px-7 py-3.5 text-sm sm:text-base shadow-2xl shadow-blue-600/40 transition hover:scale-105 active:scale-95 whitespace-nowrap flex items-center gap-2"
             >
-              🚀 Créer mon compte gratuitement
+              <span>🏛️</span>
+              <span>Découvrir les universités</span>
+            </Link>
+            <Link
+              to="/register"
+              className="border border-white/20 text-white/90 hover:text-white hover:border-white/40 hover:bg-white/10 rounded-2xl px-7 py-3.5 text-sm sm:text-base transition hover:scale-105 active:scale-95 whitespace-nowrap backdrop-blur-sm"
+            >
+              🚀 Créer un compte
             </Link>
             <Link
               to="/login"
-              className="border border-white/20 text-white/80 hover:text-white hover:border-white/40 hover:bg-white/5 rounded-2xl px-7 py-3.5 text-sm sm:text-base transition whitespace-nowrap backdrop-blur-sm"
+              className="text-white/60 hover:text-white text-xs sm:text-sm px-4 py-2 transition underline underline-offset-4"
             >
-              J'ai déjà un compte
+              J'ai déjà un compte →
             </Link>
           </div>
         </div>

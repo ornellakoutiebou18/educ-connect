@@ -76,6 +76,12 @@ export default function Navbar({ onMenuClick }) {
               <p className="font-bold text-slate-800 text-sm truncate">{user.prenom} {user.nom}</p>
               <p className="text-slate-500 text-xs">{user.email}</p>
             </div>
+            <Link to={ROUTES.DASHBOARD} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition">
+              📊 Tableau de bord
+            </Link>
+            <Link to={ROUTES.SCHOOL_PUB} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition">
+              🏛️ Universités & Écoles
+            </Link>
             <Link to={ROUTES.PROFILE} className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition">
               👤 Mon profil
             </Link>

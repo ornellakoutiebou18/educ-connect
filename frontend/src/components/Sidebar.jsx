@@ -15,9 +15,15 @@ export default function Sidebar({ isOpen, onClose }) {
   // Navigation dynamique selon le rôle
   const navGroups = [
     {
+      section: 'ACCUEIL',
+      items: [
+        { emoji: '📊', label: 'Tableau de bord', to: '/dashboard' },
+      ],
+    },
+    {
       section: 'EXPLORER',
       items: [
-        { icon: iconSchool, label: 'School Pub', to: '/school-pub' },
+        { icon: iconSchool, label: 'Universités & Écoles', to: '/school-pub' },
         { emoji: '🎉', label: 'Événements', to: '/events' },
       ],
     },
