@@ -4,6 +4,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
 import { ROUTES, ROLES } from './constants/routes'
 import ProtectedRoute from './components/ProtectedRoute'
+import UpdateNotifier from './components/UpdateNotifier'
 
 // Pages publiques
 import LandingPage        from './pages/LandingPage'
@@ -47,7 +48,9 @@ function App() {
   }, [checkAuth])
 
   return (
-    <Routes>
+    <>
+      <UpdateNotifier />
+      <Routes>
       {/* ── Pages publiques ── */}
       <Route path={ROUTES.HOME}   element={<LandingPage />} />
       <Route path={ROUTES.LOGIN}  element={<LoginPage />} />
@@ -164,6 +167,7 @@ function App() {
       {/* 404 → Landing */}
       <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
     </Routes>
+    </>
   )
 }
 
