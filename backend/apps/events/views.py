@@ -4,6 +4,7 @@ from rest_framework.response import Response
 
 from .models import Event, EventComment
 from .serializers import EventSerializer, EventCommentSerializer
+from apps.notifications.models import Notification
 
 
 class EventViewSet(viewsets.ModelViewSet):
@@ -51,7 +52,24 @@ class EventViewSet(viewsets.ModelViewSet):
                 data=request.data, context={'request': request}
             )
             serializer.is_valid(raise_exception=True)
-            serializer.save(event=event, auteur=request.user)
+            comment = serializer.save(event=event, auteur=request.user)
+            try:
+                nom_exp = f"{request.user.first_name} {request.user.last_name}".strip() or request.user.username
+                recipients = event.participants.exclude(id=request.user.id)[:20]
+                notifs = [
+                    Notification(
+                        destinataire=p,
+                        type=Notification.Type.EVENT,
+                        titre=f"Nouveau commentaire : {event.titre[:40]}",
+                        contenu=f"{nom_exp} : {comment.contenu[:80]}",
+                        lien=f"/events/{event.id}"
+                    )
+                    for p in recipients
+                ]
+                if notifs:
+                    Notification.objects.bulk_create(notifs)
+            except Exception:
+                pass
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         comments = event.comments.all()
         serializer = EventCommentSerializer(

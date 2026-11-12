@@ -185,6 +185,14 @@ const adaptEvent = (e) => ({
 });
 
 export const communityRealApi = {
+  getCommunityStats: async (communaute) => {
+    try {
+      const res = await apiClient.get(ENDPOINTS.POST_STATS, { params: { communaute } });
+      return res.data;
+    } catch {
+      return { membres_inscrits: 0, discussions: 0, en_ligne: 0 };
+    }
+  },
   getPosts: async (communaute, params = {}) => {
     const res = await apiClient.get(ENDPOINTS.POSTS, { params: { communaute, ...params } });
     return res.data;

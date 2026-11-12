@@ -194,6 +194,16 @@ export const schoolsMockApi = {
 // COMMUNITY API
 // ══════════════════════════════════════════════════════════════════════════════
 export const communityMockApi = {
+  getCommunityStats: async (communaute) => {
+    await delay(MOCK_DELAY.short)
+    const posts = getStoredData('edu_posts', mockPosts).filter(p => p.communaute === communaute)
+    const users = getStoredData('edu_users', mockUsers).filter(u => u.role === communaute)
+    return {
+      membres_inscrits: users.length || (communaute === 'bachelier' ? 12 : 24),
+      discussions: posts.length,
+      en_ligne: Math.max(1, Math.round((users.length || 10) * 0.2)),
+    }
+  },
   // Liste des posts par communauté
   getPosts: async (communaute, { tag } = {}) => {
     await delay(MOCK_DELAY.medium)

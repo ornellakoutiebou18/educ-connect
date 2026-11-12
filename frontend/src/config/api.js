@@ -39,6 +39,7 @@ export const ENDPOINTS = {
 
   // Community
   POSTS:          '/posts/',
+  POST_STATS:     '/posts/stats/',
   POST_DETAIL:    (id) => `/posts/${id}/`,
   POST_LIKE:      (id) => `/posts/${id}/like/`,
   POST_REPLIES:   (id) => `/posts/${id}/replies/`,

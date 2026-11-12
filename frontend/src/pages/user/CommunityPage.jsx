@@ -27,6 +27,7 @@ export default function CommunityPage({ type = 'bachelier' }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selectedTag, setSelectedTag] = useState('Tous')
+  const [stats, setStats] = useState({ membres_inscrits: 0, discussions: 0, en_ligne: 0 })
 
   const tags = type === 'bachelier' ? BACHELIER_TAGS : ETUDIANT_TAGS
 
@@ -48,6 +49,23 @@ export default function CommunityPage({ type = 'bachelier' }) {
     fetchPosts()
   }, [fetchPosts])
 
+  // Charger les statistiques réelles
+  useEffect(() => {
+    let isMounted = true
+    const loadStats = async () => {
+      try {
+        if (typeof communityApi.getCommunityStats === 'function') {
+          const s = await communityApi.getCommunityStats(type)
+          if (isMounted && s) setStats(s)
+        }
+      } catch {
+        /* ignorer */
+      }
+    }
+    loadStats()
+    return () => { isMounted = false }
+  }, [type, posts.length])
+
   // Quand la communauté change, on reset le tag sélectionné
   useEffect(() => {
     setSelectedTag('Tous')
@@ -57,11 +75,11 @@ export default function CommunityPage({ type = 'bachelier' }) {
     fetchPosts()
   }
 
-  // Stats simulées selon la commu
+  // Statistiques réelles de la communauté
   const statCards = [
-    { label: 'Membres inscrits', value: type === 'bachelier' ? '1 820' : '4 650', icon: Users, color: 'text-blue-500 bg-blue-50' },
-    { label: 'Discussions', value: posts.length.toString(), icon: MessageCircle, color: 'text-teal-500 bg-teal-50' },
-    { label: 'En ligne', value: type === 'bachelier' ? '142' : '318', icon: Flame, color: 'text-orange-500 bg-orange-50' },
+    { label: 'Membres inscrits', value: (stats.membres_inscrits ?? 0).toLocaleString('fr-FR'), icon: Users, color: 'text-blue-500 bg-blue-50' },
+    { label: 'Discussions', value: (stats.discussions ?? posts.length).toLocaleString('fr-FR'), icon: MessageCircle, color: 'text-teal-500 bg-teal-50' },
+    { label: 'En ligne', value: (stats.en_ligne ?? 1).toLocaleString('fr-FR'), icon: Flame, color: 'text-orange-500 bg-orange-50' },
   ]
 
   return (

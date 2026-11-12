@@ -1,6 +1,6 @@
 // ── src/components/NotificationBell.jsx ──────────────────────────────────────
-import { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { notifApi } from '../services/api'
 import { ROUTES } from '../constants/routes'
 
@@ -9,21 +9,36 @@ export default function NotificationBell() {
   const [open, setOpen]         = useState(false)
   const [loading, setLoading]   = useState(false)
   const dropdownRef             = useRef(null)
+  const navigate                = useNavigate()
 
   const unreadCount = notifs.filter(n => !n.est_lue).length
 
-  const fetchNotifs = async () => {
-    setLoading(true)
+  const fetchNotifs = useCallback(async (isSilent = false) => {
+    if (!isSilent) setLoading(true)
     try {
       const data = await notifApi.getNotifications()
-      setNotifs(data)
+      setNotifs(data || [])
     } catch { /* silently fail */ }
-    finally { setLoading(false) }
-  }
+    finally {
+      if (!isSilent) setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     fetchNotifs()
-  }, [])
+    // Polling régulier toutes les 15 secondes pour les nouvelles alertes
+    const interval = setInterval(() => {
+      fetchNotifs(true)
+    }, 15000)
+
+    const onCustomRefresh = () => fetchNotifs(true)
+    window.addEventListener('edu_notification_refresh', onCustomRefresh)
+
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('edu_notification_refresh', onCustomRefresh)
+    }
+  }, [fetchNotifs])
 
   // Fermer au clic extérieur
   useEffect(() => {
@@ -44,6 +59,16 @@ export default function NotificationBell() {
   const handleMarkAll = async () => {
     await notifApi.markAllAsRead()
     setNotifs(prev => prev.map(n => ({ ...n, est_lue: true })))
+  }
+
+  const handleNotifClick = async (n) => {
+    if (!n.est_lue) {
+      await handleMarkRead(n.id)
+    }
+    setOpen(false)
+    if (n.lien) {
+      navigate(n.lien)
+    }
   }
 
   return (
@@ -95,7 +120,7 @@ export default function NotificationBell() {
               notifs.slice(0, 8).map((n) => (
                 <button
                   key={n.id}
-                  onClick={() => handleMarkRead(n.id)}
+                  onClick={() => handleNotifClick(n)}
                   className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 transition-colors ${
                     !n.est_lue ? 'bg-blue-50/50' : ''
                   }`}

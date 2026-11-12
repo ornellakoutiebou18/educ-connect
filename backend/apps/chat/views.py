@@ -7,6 +7,7 @@ from django.db.models import Q
 
 from .models import ChatInvitation, PrivateMessage
 from .serializers import ChatInvitationSerializer, PrivateMessageSerializer
+from apps.notifications.models import Notification
 
 
 class ChatInvitationViewSet(viewsets.ModelViewSet):
@@ -35,7 +36,22 @@ class ChatInvitationViewSet(viewsets.ModelViewSet):
         if existing:
             serializer = self.get_serializer(existing)
             return Response(serializer.data)
-        return super().create(request, *args, **kwargs)
+
+        response = super().create(request, *args, **kwargs)
+        if response.status_code == status.HTTP_201_CREATED:
+            try:
+                dest = ChatInvitation.objects.get(id=response.data['id']).receiver
+                nom_exp = f"{request.user.first_name} {request.user.last_name}".strip() or request.user.username
+                Notification.objects.create(
+                    destinataire=dest,
+                    type=Notification.Type.INVITATION,
+                    titre="Nouvelle invitation de contact",
+                    contenu=f"{nom_exp} souhaite entrer en contact avec vous.",
+                    lien="/chat/invitations"
+                )
+            except Exception:
+                pass
+        return response
 
     @action(detail=True, methods=['post'])
     def respond(self, request, pk=None):
@@ -49,8 +65,12 @@ class ChatInvitationViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        new_statut = request.data.get('statut')
-        if new_statut not in ('acceptee', 'refusee'):
+        statut_raw = str(request.data.get('statut', '')).strip().lower()
+        if statut_raw in ('acceptee', 'accepted', 'accept'):
+            new_statut = 'acceptee'
+        elif statut_raw in ('refusee', 'declined', 'decline', 'reject', 'rejected'):
+            new_statut = 'refusee'
+        else:
             return Response(
                 {'detail': 'statut doit être "acceptee" ou "refusee".'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -59,13 +79,25 @@ class ChatInvitationViewSet(viewsets.ModelViewSet):
         invitation.statut = new_statut
         invitation.save()
 
-        # Si acceptée, créer un message de bienvenue
-        if new_statut == 'acceptee' and not invitation.messages.exists():
-            PrivateMessage.objects.create(
-                conversation=invitation,
-                sender=invitation.sender,
-                contenu=f"Invitation acceptée ! Vous pouvez maintenant échanger par messagerie privée."
-            )
+        # Si acceptée, créer un message de bienvenue et notifier l'expéditeur
+        if new_statut == 'acceptee':
+            if not invitation.messages.exists():
+                PrivateMessage.objects.create(
+                    conversation=invitation,
+                    sender=invitation.sender,
+                    contenu="Invitation acceptée ! Vous pouvez maintenant échanger par messagerie privée."
+                )
+            try:
+                nom_dest = f"{request.user.first_name} {request.user.last_name}".strip() or request.user.username
+                Notification.objects.create(
+                    destinataire=invitation.sender,
+                    type=Notification.Type.INVITATION,
+                    titre="Invitation acceptée",
+                    contenu=f"{nom_dest} a accepté votre demande de contact. Vous pouvez désormais discuter !",
+                    lien="/chat"
+                )
+            except Exception:
+                pass
 
         return Response(ChatInvitationSerializer(invitation, context={'request': request}).data)
 
@@ -118,6 +150,18 @@ class ConversationViewSet(viewsets.ReadOnlyModelViewSet):
             context={'request': request}
         )
         if serializer.is_valid():
-            serializer.save(conversation=conversation, sender=request.user)
+            msg = serializer.save(conversation=conversation, sender=request.user)
+            try:
+                dest = conversation.receiver if conversation.sender == request.user else conversation.sender
+                nom_exp = f"{request.user.first_name} {request.user.last_name}".strip() or request.user.username
+                Notification.objects.create(
+                    destinataire=dest,
+                    type=Notification.Type.MESSAGE,
+                    titre=f"Nouveau message de {nom_exp}",
+                    contenu=msg.contenu[:120],
+                    lien="/chat"
+                )
+            except Exception:
+                pass
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

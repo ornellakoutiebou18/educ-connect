@@ -10,7 +10,7 @@ import { useChatWebSocket } from '../../hooks/useChatWebSocket'
 
 export default function ChatPage() {
   const {
-    user,
+    currentUser,
     users,
     invitations,
     messages,
@@ -41,7 +41,7 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  const currentUserId = user?.id || 'user_alima'
+  const currentUserId = currentUser?.id
 
   // ── Connexion WebSocket temps reel (chat) ──
   const handleIncomingMessage = (msg) => {
@@ -86,15 +86,16 @@ export default function ChatPage() {
 
   // Get users who have an ACCEPTED invitation with the current user
   const chatContacts = users.filter((u) => {
-    if (u.id === currentUserId) return false;
+    if (!currentUserId || u.id === currentUserId) return false;
 
-    // Check if there is an accepted invitation between Alima and this user
-    return invitations.some(
-      (inv) =>
-        inv.status === 'accepted' &&
-        ((inv.senderId === currentUserId && inv.receiverId === u.id) ||
-         (inv.senderId === u.id && inv.receiverId === currentUserId))
-    );
+    return invitations.some((inv) => {
+      const isAccepted = inv.status === 'accepted' || inv.statut === 'acceptee';
+      if (!isAccepted) return false;
+      const sId = inv.senderId ?? inv.sender?.id ?? inv.sender;
+      const rId = inv.receiverId ?? inv.receiver?.id ?? inv.receiver;
+      return (String(sId) === String(currentUserId) && String(rId) === String(u.id)) ||
+             (String(sId) === String(u.id) && String(rId) === String(currentUserId));
+    });
   });
 
   // Filter contacts by sidebar search query

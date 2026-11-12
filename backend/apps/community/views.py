@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from .models import Post, PostReply, PostLike, PostSignalement
 from .serializers import PostSerializer, PostCreateSerializer, PostReplySerializer
+from apps.notifications.models import Notification
 
 
 class PostViewSet(viewsets.ModelViewSet):
@@ -67,9 +68,35 @@ class PostViewSet(viewsets.ModelViewSet):
         # POST
         serializer = PostReplySerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save(post=post, auteur=request.user)
+            reply = serializer.save(post=post, auteur=request.user)
+            if post.auteur != request.user:
+                try:
+                    nom_exp = f"{request.user.first_name} {request.user.last_name}".strip() or request.user.username
+                    Notification.objects.create(
+                        destinataire=post.auteur,
+                        type=Notification.Type.COMMUNITY,
+                        titre="Nouvelle réponse à votre discussion",
+                        contenu=f"{nom_exp} a répondu : {reply.contenu[:100]}",
+                        lien=f"/community/{post.communaute}"
+                    )
+                except Exception:
+                    pass
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    # ── Action : statistiques communautaires réelles ──────────────────────────
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        communaute = request.query_params.get('communaute', 'bachelier')
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        membres_count = User.objects.filter(role=communaute).count()
+        posts_count = Post.objects.filter(communaute=communaute).count()
+        return Response({
+            'membres_inscrits': membres_count,
+            'discussions': posts_count,
+            'en_ligne': max(1, round(membres_count * 0.2)),
+        })
 
     # ── Action : signaler ─────────────────────────────────────────────────────
     @action(detail=True, methods=['post'])

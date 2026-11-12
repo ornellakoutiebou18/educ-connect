@@ -75,6 +75,19 @@ def create_message(sender_id, destinataire_id, contenu):
     msg = PrivateMessage.objects.create(
         conversation=conversation, sender=sender, contenu=contenu,
     )
+    try:
+        from apps.notifications.models import Notification
+        destinataire = User.objects.get(id=destinataire_id)
+        nom_exp = f"{sender.first_name} {sender.last_name}".strip() or sender.username
+        Notification.objects.create(
+            destinataire=destinataire,
+            type=Notification.Type.MESSAGE,
+            titre=f"Nouveau message de {nom_exp}",
+            contenu=contenu[:120],
+            lien="/chat"
+        )
+    except Exception:
+        pass
     return _message_payload(msg, sender_id)
 
 
