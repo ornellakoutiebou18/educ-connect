@@ -1,0 +1,35 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node
+node_modules/
+dist/
+.env
+backend/.env
+
+# IDE
+.vscode/
+.idea/
+.cursor/
+.codebuddy/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test / Coverage
+coverage/
+.nyc_output/
+
+# SQLite dev db
+*.sqlite3
+
+# Django build artifacts (collectstatic / media)
+backend/staticfiles/
+backend/media/
+.codebuddy
