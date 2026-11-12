@@ -23,9 +23,23 @@ class EventViewSet(viewsets.ModelViewSet):
         user = request.user
         if event.participants.filter(id=user.id).exists():
             event.participants.remove(user)
-            return Response({'message': 'Désinscription confirmée.', 'is_participant': False})
+            count = event.participants.count()
+            return Response({
+                'message': 'Désinscription confirmée.',
+                'is_participant': False,
+                'participating': False,
+                'count': count,
+                'nombre_participants': count,
+            })
         event.participants.add(user)
-        return Response({'message': 'Inscription confirmée !', 'is_participant': True})
+        count = event.participants.count()
+        return Response({
+            'message': 'Inscription confirmée !',
+            'is_participant': True,
+            'participating': True,
+            'count': count,
+            'nombre_participants': count,
+        })
 
     @action(detail=True, methods=['get', 'post'])
     def comments(self, request, pk=None):

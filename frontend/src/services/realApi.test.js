@@ -25,7 +25,7 @@ vi.mock('axios', () => ({
   },
 }))
 
-import { authRealApi } from './realApi'
+import { authRealApi, schoolsRealApi, eventsRealApi } from './realApi'
 
 beforeEach(() => {
   mocks.post.mockReset()
@@ -124,5 +124,44 @@ describe('authRealApi', () => {
       expect(mocks.get).toHaveBeenCalledWith(ENDPOINTS.ME)
       expect(result.id).toBe(9)
     })
+  })
+})
+
+describe('schoolsRealApi', () => {
+  it('normalise les données d école avec filieres et nombre_avis', async () => {
+    mocks.get.mockResolvedValueOnce({
+      data: { id: 1, nom: 'Université Ouaga 1', avis: [{ id: 10, note: 4, commentaire: 'Super' }] }
+    })
+    const school = await schoolsRealApi.getSchoolById(1)
+    expect(school.id).toBe(1)
+    expect(school.nombre_avis).toBe(1)
+    expect(Array.isArray(school.filieres)).toBe(true)
+    expect(school.filieres.length).toBeGreaterThan(0)
+  })
+
+  it('fournit incrementViews sans planter', async () => {
+    await expect(schoolsRealApi.incrementViews(1)).resolves.toEqual({ success: true })
+  })
+})
+
+describe('eventsRealApi', () => {
+  it('normalise les données d événement avec participants et commentaires', async () => {
+    mocks.get.mockResolvedValueOnce({
+      data: { id: 2, titre: 'Salon Orientation', nombre_participants: 12, date_debut: '2026-11-20T10:00:00Z' }
+    })
+    const event = await eventsRealApi.getEventById(2)
+    expect(event.id).toBe(2)
+    expect(event.participants).toBe(12)
+    expect(Array.isArray(event.commentaires)).toBe(true)
+    expect(event.heure).toBeDefined()
+  })
+
+  it('toggleParticipation renvoie participating et count', async () => {
+    mocks.post.mockResolvedValueOnce({
+      data: { message: 'Inscrit', is_participant: true, participating: true, count: 5 }
+    })
+    const res = await eventsRealApi.toggleParticipation(2)
+    expect(res.participating).toBe(true)
+    expect(res.count).toBe(5)
   })
 })

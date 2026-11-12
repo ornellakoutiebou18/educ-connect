@@ -16,7 +16,9 @@ export default function EventCard({ event }) {
     etablissement_sigle,
   } = event
 
-  const percent = Math.min(100, Math.round((participants / capacite) * 100))
+  const validCapacite = Number(capacite) > 0 ? Number(capacite) : 100
+  const validParticipants = Number(participants) >= 0 ? Number(participants) : 0
+  const percent = Math.min(100, Math.round((validParticipants / validCapacite) * 100))
 
   return (
     <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between gap-4">
@@ -62,7 +64,7 @@ export default function EventCard({ event }) {
         <div className="flex items-center justify-between text-xs">
           <span className="text-slate-500 font-semibold flex items-center gap-1">
             <Users className="w-3.5 h-3.5 text-slate-400" />
-            {participants} / {capacite} inscrits
+            {validParticipants} / {validCapacite} inscrits
           </span>
           <span className="text-slate-700 font-black">{percent}%</span>
         </div>

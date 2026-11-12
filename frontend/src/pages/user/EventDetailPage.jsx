@@ -40,7 +40,8 @@ export default function EventDetailPage() {
   const handleParticipationChange = (isRegistered, newCount) => {
     setEvent(prev => ({
       ...prev,
-      participants: newCount
+      is_participant: isRegistered,
+      participants: typeof newCount === 'number' ? newCount : (isRegistered ? (prev?.participants || 0) + 1 : Math.max(0, (prev?.participants || 1) - 1))
     }))
   }
 
@@ -53,7 +54,7 @@ export default function EventDetailPage() {
       const newComment = await eventsApi.addComment(id, commentText)
       setEvent(prev => ({
         ...prev,
-        commentaires: [...prev.commentaires, newComment]
+        commentaires: [...(prev?.commentaires || []), newComment]
       }))
       setCommentText('')
     } catch (err) {
@@ -95,7 +96,7 @@ export default function EventDetailPage() {
     )
   }
 
-  const percent = Math.min(100, Math.round((event.participants / event.capacite) * 100))
+  const percent = Math.min(100, Math.round(((event.participants || 0) / (event.capacite || 100)) * 100))
 
   return (
     <UserLayout>
@@ -217,7 +218,7 @@ export default function EventDetailPage() {
             <div className="border-t border-slate-100 pt-6 flex flex-col gap-4">
               <h3 className="font-extrabold text-slate-800 text-base sm:text-lg flex items-center gap-2">
                 <MessageSquare className="w-5 h-5 text-slate-400" />
-                Discussions & Commentaires ({event.commentaires.length})
+                Discussions & Commentaires ({(event.commentaires || []).length})
               </h3>
 
               {/* Formulaire commentaire */}
@@ -241,27 +242,29 @@ export default function EventDetailPage() {
               </form>
 
               {/* Liste commentaires */}
-              {event.commentaires.length === 0 ? (
+              {(!event.commentaires || event.commentaires.length === 0) ? (
                 <div className="text-center py-8 text-slate-400 text-xs italic">
                   Aucun commentaire. Posez la première question !
                 </div>
               ) : (
                 <div className="flex flex-col gap-3 mt-2">
-                  {event.commentaires.map((c) => {
-                    const commenter = getUserById(c.user_id)
+                  {(event.commentaires || []).map((c) => {
+                    const commenter = c.user_id ? getUserById(c.user_id) : null
+                    const displayName = commenter ? `${commenter.prenom} ${commenter.nom}` : (c.user || c.auteur_nom || 'Étudiant')
+                    const initial = commenter?.avatar || displayName.charAt(0).toUpperCase() || 'U'
                     return (
                       <div key={c.id} className="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 flex gap-3">
-                        <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${commenter?.avatarColor || 'from-slate-500 to-slate-600'} flex items-center justify-center text-white font-extrabold text-xs flex-shrink-0`}>
-                          {commenter?.avatar || commenter?.prenom?.charAt(0) || 'U'}
+                        <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${commenter?.avatarColor || c.avatarColor || 'from-slate-500 to-slate-600'} flex items-center justify-center text-white font-extrabold text-xs flex-shrink-0`}>
+                          {initial}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-extrabold text-slate-800 text-xs truncate">
-                              {commenter ? `${commenter.prenom} ${commenter.nom}` : 'Utilisateur'}
+                              {displayName}
                             </span>
                             <span className="text-slate-400 text-[10px] flex-shrink-0">{c.date}</span>
                           </div>
-                          <p className="text-slate-600 text-xs leading-relaxed mt-1 whitespace-pre-line">{c.contenu}</p>
+                          <p className="text-slate-600 text-xs leading-relaxed mt-1 whitespace-pre-line">{c.contenu || c.commentaire}</p>
                         </div>
                       </div>
                     )

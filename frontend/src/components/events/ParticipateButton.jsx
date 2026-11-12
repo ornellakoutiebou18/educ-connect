@@ -3,18 +3,20 @@ import { useState, useEffect } from 'react'
 import { Check, UserPlus } from 'lucide-react'
 import { eventsApi } from '../../services/api'
 
-export default function ParticipateButton({ eventId, onStateChange }) {
-  const [participating, setParticipating] = useState(false)
+export default function ParticipateButton({ eventId, initialParticipating = false, onStateChange }) {
+  const [participating, setParticipating] = useState(Boolean(initialParticipating))
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    // Vérifier l'état initial (synchrone uniquement en mode mock ; l'API réelle
-    // expose l'état via le champ is_participant du serializer Event)
+    if (typeof initialParticipating === 'boolean') {
+      setParticipating(initialParticipating)
+      return
+    }
     const checker = eventsApi.isParticipating
     if (typeof checker === 'function') {
       setParticipating(checker(eventId))
     }
-  }, [eventId])
+  }, [eventId, initialParticipating])
 
   const handleToggle = async () => {
     setLoading(true)

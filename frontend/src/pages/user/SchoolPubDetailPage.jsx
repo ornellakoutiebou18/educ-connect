@@ -28,8 +28,10 @@ export default function SchoolPubDetailPage() {
         setError(null)
         const data = await schoolsApi.getSchoolById(id)
         setSchool(data)
-        // Incrémenter les vues de manière asynchrone
-        schoolsApi.incrementViews(id).catch(console.error)
+        // Incrémenter les vues de manière asynchrone si disponible
+        if (typeof schoolsApi.incrementViews === 'function') {
+          schoolsApi.incrementViews(id).catch(console.error)
+        }
       } catch (err) {
         setError(err.message)
       } finally {
@@ -51,8 +53,9 @@ export default function SchoolPubDetailPage() {
       
       // Mettre à jour l'état local du school avec le nouvel avis
       setSchool(prev => {
-        const updatedAvis = [newReview, ...prev.avis]
-        const totalNote = updatedAvis.reduce((acc, curr) => acc + curr.note, 0)
+        const currentAvis = prev?.avis || []
+        const updatedAvis = [newReview, ...currentAvis]
+        const totalNote = updatedAvis.reduce((acc, curr) => acc + (curr.note || 5), 0)
         return {
           ...prev,
           avis: updatedAvis,
@@ -158,7 +161,7 @@ export default function SchoolPubDetailPage() {
             { id: 'Apercu', label: '📊 Aperçu' },
             { id: 'Filieres', label: '🎓 Filières & Admission' },
             { id: 'Vie_campus', label: '🏫 Vie du Campus' },
-            { id: 'Avis', label: `⭐ Avis & Notes (${school.nombre_avis})` },
+            { id: 'Avis', label: `⭐ Avis & Notes (${school.nombre_avis ?? (school.avis ? school.avis.length : 0)})` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -275,7 +278,7 @@ export default function SchoolPubDetailPage() {
             </p>
 
             <div className="flex flex-col gap-3 mt-2">
-              {school.filieres.map((f) => (
+              {(school.filieres || []).map((f) => (
                 <div key={f.id} className="border border-slate-100 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-blue-100 hover:bg-blue-50/5 transition">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -390,16 +393,16 @@ export default function SchoolPubDetailPage() {
             {/* Liste avis */}
             <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-sm md:col-span-2 flex flex-col gap-4">
               <h3 className="font-extrabold text-slate-800 text-base sm:text-lg flex items-center gap-2">
-                💬 Ce que disent les étudiants ({school.nombre_avis} avis)
+                💬 Ce que disent les étudiants ({school.nombre_avis ?? (school.avis ? school.avis.length : 0)} avis)
               </h3>
 
-              {school.avis.length === 0 ? (
+              {(!school.avis || school.avis.length === 0) ? (
                 <div className="text-center py-10 text-slate-400 text-sm">
                   Aucun avis n'a été publié pour le moment. Soyez le premier à donner votre avis !
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
-                  {school.avis.map((av) => (
+                  {(school.avis || []).map((av) => (
                     <div key={av.id} className="border-b border-slate-50 pb-4 last:border-b-0 last:pb-0 flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
                         <div>

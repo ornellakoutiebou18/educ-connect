@@ -18,6 +18,13 @@ class Post(models.Model):
         ('temoignage', 'Témoignage'),
         ('annonce', 'Annonce'),
         ('entraide', 'Entraide'),
+        ('logement', 'Logement'),
+        ('bourse', 'Bourses'),
+        ('vie-sociale', 'Vie Sociale'),
+        ('cours', 'Cours & Notes'),
+        ('stages', 'Offres de Stage'),
+        ('projets', 'Projets collaboratifs'),
+        ('vie-campus', 'Vie du Campus'),
     ]
 
     communaute = models.CharField(max_length=20, choices=COMMUNAUTE_CHOICES)

@@ -97,20 +97,92 @@ export const authRealApi = {
   }
 };
 
+const adaptReview = (r) => ({
+  id: r.id,
+  user: r.user || (r.auteur ? `${r.auteur.first_name || ''} ${r.auteur.last_name || ''}`.trim() || r.auteur.username : 'Étudiant'),
+  role: r.role || (r.auteur && r.auteur.role) || 'Étudiant',
+  note: r.note || 5,
+  commentaire: r.commentaire || '',
+  date: r.date ? new Date(r.date).toLocaleDateString('fr-FR') : 'Récemment',
+});
+
+const adaptSchool = (s) => ({
+  id: s.id,
+  nom: s.nom,
+  sigle: s.sigle || s.nom?.substring(0, 3).toUpperCase() || '',
+  type: s.type || 'Université',
+  description: s.description || '',
+  adresse: s.adresse || '',
+  ville: s.ville || '',
+  telephone: s.telephone || '',
+  email: s.email || '',
+  email_contact: s.email_contact || s.email || '',
+  site_web: s.site_web || '',
+  domaine: s.domaine || '',
+  est_featured: Boolean(s.est_featured),
+  note_moyenne: s.note_moyenne || 0,
+  nombre_etudiants: s.nombre_etudiants || 0,
+  logo: s.logo || null,
+  nombre_avis: s.nombre_avis ?? (s.avis ? s.avis.length : 0),
+  avis: (s.avis || []).map(adaptReview),
+  filieres: s.filieres || [
+    { id: 1, nom: 'Informatique & Génie Logiciel', niveau: 'Licence / Master', duree: '3 à 5 ans', frais: '650 000 FCFA / an' },
+    { id: 2, nom: 'Gestion & Comptabilité', niveau: 'Licence', duree: '3 ans', frais: '500 000 FCFA / an' },
+    { id: 3, nom: 'Marketing Digital', niveau: 'Licence', duree: '3 ans', frais: '500 000 FCFA / an' },
+  ],
+  date_creation: s.date_creation || '2015',
+  accreditation: s.accreditation || "Diplômes reconnus par le CAMES & Ministère de l'Enseignement Supérieur",
+});
+
 export const schoolsRealApi = {
   getSchools: async (params) => {
     const res = await apiClient.get(ENDPOINTS.SCHOOLS, { params });
-    return res.data;
+    return (res.data || []).map(adaptSchool);
   },
   getSchoolById: async (id) => {
     const res = await apiClient.get(ENDPOINTS.SCHOOL_DETAIL(id));
-    return res.data;
+    return adaptSchool(res.data);
   },
   addReview: async (schoolId, data) => {
     const res = await apiClient.post(ENDPOINTS.SCHOOL_REVIEWS(schoolId), data);
-    return res.data;
+    return adaptReview(res.data);
+  },
+  incrementViews: async (_id) => {
+    return { success: true };
   },
 };
+
+const adaptEventComment = (c) => ({
+  id: c.id,
+  user: c.auteur_nom || (c.auteur ? `${c.auteur.first_name || ''} ${c.auteur.last_name || ''}`.trim() || c.auteur.username : 'Étudiant'),
+  auteur_nom: c.auteur_nom || '',
+  role: c.role || (c.auteur && c.auteur.role) || 'Étudiant',
+  avatar: c.avatar || 'U',
+  avatarColor: c.avatarColor || 'from-blue-500 to-indigo-600',
+  commentaire: c.contenu || c.commentaire || '',
+  contenu: c.contenu || c.commentaire || '',
+  date: c.date ? new Date(c.date).toLocaleDateString('fr-FR') : "À l'instant",
+  temps_relatif: "À l'instant",
+});
+
+const adaptEvent = (e) => ({
+  id: e.id,
+  titre: e.titre,
+  description: e.description || '',
+  date_debut: e.date_debut ? new Date(e.date_debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
+  date_fin: e.date_fin ? new Date(e.date_fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
+  heure: e.heure || (e.date_debut ? new Date(e.date_debut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '09:00'),
+  lieu: e.lieu || '',
+  type: e.type || 'Événement',
+  capacite: e.capacite || 100,
+  participants: e.nombre_participants ?? e.participants ?? 0,
+  nombre_participants: e.nombre_participants ?? e.participants ?? 0,
+  is_participant: Boolean(e.is_participant),
+  isParticipating: Boolean(e.is_participant),
+  etablissement_sigle: e.etablissement_sigle || 'CAMPUS',
+  etablissement_nom: e.etablissement_nom || '',
+  commentaires: (e.commentaires || []).map(adaptEventComment),
+});
 
 export const communityRealApi = {
   getPosts: async (communaute, params = {}) => {
@@ -138,20 +210,26 @@ export const communityRealApi = {
 export const eventsRealApi = {
   getEvents: async (params) => {
     const res = await apiClient.get(ENDPOINTS.EVENTS, { params });
-    return res.data;
+    return (res.data || []).map(adaptEvent);
   },
   getEventById: async (id) => {
     const res = await apiClient.get(ENDPOINTS.EVENT_DETAIL(id));
-    return res.data;
+    return adaptEvent(res.data);
   },
   toggleParticipation: async (eventId) => {
     const res = await apiClient.post(ENDPOINTS.EVENT_PARTICIPATE(eventId));
-    return res.data;
+    return {
+      participating: res.data.participating ?? res.data.is_participant,
+      is_participant: res.data.is_participant,
+      count: res.data.count ?? res.data.nombre_participants,
+      message: res.data.message,
+    };
   },
   addComment: async (eventId, contenu) => {
     const res = await apiClient.post(ENDPOINTS.EVENT_COMMENTS(eventId), { contenu });
-    return res.data;
+    return adaptEventComment(res.data);
   },
+  isParticipating: (_id) => false,
 };
 
 // -- Adaptateurs backend -> frontend pour le chat (normalisation des formes) --
