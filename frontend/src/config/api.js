@@ -3,9 +3,17 @@
 
 export const USE_MOCK_API = false
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+// URL de production automatique vers Render
+const PROD_API_URL = 'https://educonnect-backend-whvh.onrender.com/api'
+const PROD_WS_URL = 'wss://educonnect-backend-whvh.onrender.com/ws'
 
-export const WS_BASE_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/ws'
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? PROD_API_URL : 'http://localhost:8000/api')
+
+export const WS_BASE_URL =
+  import.meta.env.VITE_WS_URL ||
+  (import.meta.env.PROD ? PROD_WS_URL : 'ws://localhost:8000/ws')
 
 export const API_TIMEOUT = 10000 // 10 secondes
 

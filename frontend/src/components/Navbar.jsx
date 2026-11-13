@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useAuthStore } from '../store/authStore'
 import NotificationBell from './NotificationBell'
 import { ROUTES } from '../constants/routes'
+import logo from '../assets/logo.png'
 
 export default function Navbar({ onMenuClick }) {
   const { user, isAdmin, isBachelier, isEtudiant } = useAuth()
@@ -33,6 +34,15 @@ export default function Navbar({ onMenuClick }) {
           </svg>
         </button>
       )}
+
+      {/* Logo */}
+      <Link to={ROUTES.DASHBOARD} className="flex items-center gap-2 flex-shrink-0 group">
+        <img src={logo} alt="EduConnect" className="w-8 h-8 rounded-full object-cover group-hover:scale-105 transition-transform" />
+        <span className="hidden sm:inline font-extrabold text-base tracking-tight">
+          <span className="text-slate-800">Edu</span>
+          <span className="text-blue-600">Connect</span>
+        </span>
+      </Link>
 
       {/* Search */}
       <div className="flex-1 max-w-xl lg:max-w-2xl relative">

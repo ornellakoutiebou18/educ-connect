@@ -97,16 +97,18 @@ function LandingPage() {
 
         {/* ── NAVBAR ── */}
         <nav className="relative z-10 flex items-center justify-between px-4 sm:px-8 md:px-12 lg:px-20 py-5 w-full">
-          {/* Logo */}
-          <div className="flex items-center gap-2.5 flex-shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 backdrop-blur-sm p-0.5 ring-1 ring-white/20 flex-shrink-0">
-              <img src={logo} alt="EduConnect" className="w-full h-full rounded-full object-cover" />
-            </div>
-            <span className="text-base sm:text-xl font-extrabold tracking-tight">
+          {/* Logo — toujours à gauche */}
+          <Link to="/" className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <img
+              src={logo}
+              alt="EduConnect"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover"
+            />
+            <span className="text-base sm:text-xl font-bold">
               <span className="text-white">Edu</span>
-              <span className="text-blue-400">Connect</span>
+              <span className="text-blue-500">Connect</span>
             </span>
-          </div>
+          </Link>
 
           {/* Liens nav */}
           <div className="hidden md:flex items-center gap-6 text-sm text-white/70">
@@ -351,13 +353,13 @@ function LandingPage() {
 
           {/* Logo + description */}
           <div className="mb-10 sm:mb-12">
-            <div className="flex items-center gap-2.5 mb-3">
+            <Link to="/" className="flex items-center gap-2 sm:gap-3 mb-3 inline-flex">
               <img src={logo} alt="EduConnect" className="w-8 h-8 rounded-full object-cover" />
-              <span className="text-lg font-extrabold">
+              <span className="text-lg font-bold">
                 <span className="text-white">Edu</span>
-                <span className="text-blue-400">Connect</span>
+                <span className="text-blue-500">Connect</span>
               </span>
-            </div>
+            </Link>
             <p className="text-white/30 text-sm max-w-xs leading-relaxed">
               La plateforme communautaire des étudiants et bacheliers du Burkina Faso.
             </p>

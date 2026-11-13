@@ -263,13 +263,20 @@ REST_FRAMEWORK = {
 }
 
 # CORS — autoriser le frontend React à appeler l'API
-# En production : DJANGO_CORS_ORIGINS = "https://educonnect.vercel.app,https://educonnect.fr"
 _CORS_DEFAULTS = [
-    "http://localhost:5173",     # Vite en dev
-    "https://educonnect.fr",     # production
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://educ-connect.vercel.app",
+    "https://educonnect.vercel.app",
+    "https://educonnect.fr",
 ]
 _cors_env = os.environ.get('DJANGO_CORS_ORIGINS', '')
 CORS_ALLOWED_ORIGINS = _CORS_DEFAULTS + [o.strip() for o in _cors_env.split(',') if o.strip()]
+
+# Autoriser automatiquement tous les domaines et previews Vercel
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://.*\.vercel\.app$",
+]
 
 # Securite production (uniquement quand DEBUG=False ; Render force deja le HTTPS, pas de SECURE_SSL_REDIRECT)
 if not DEBUG:
