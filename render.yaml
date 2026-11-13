@@ -11,6 +11,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.educonnect_backend.settings
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_DEBUG
