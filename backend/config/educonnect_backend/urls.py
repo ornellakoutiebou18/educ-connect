@@ -29,10 +29,21 @@ def healthz(request):
     """Sonde de sante publique pour Render (GET 200)."""
     return JsonResponse({'status': 'ok'})
 
+
+def root_api(request):
+    """Accueil de l'API EduConnect"""
+    return JsonResponse({
+        'app': 'EduConnect Backend API',
+        'status': 'online',
+        'health_check': '/api/health/',
+        'admin': '/admin/',
+    })
+
 router = DefaultRouter()
 router.register(r'events', EventViewSet, basename='event')
 
 urlpatterns = [
+    path('', root_api, name='api-root'),
     path('api/health/', healthz),
     path('admin/', admin.site.urls),
 
