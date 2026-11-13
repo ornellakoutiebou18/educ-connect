@@ -268,14 +268,16 @@ _CORS_DEFAULTS = [
     "http://127.0.0.1:5173",
     "https://educ-connect.vercel.app",
     "https://educonnect.vercel.app",
+    "https://educ-connect.pages.dev",
     "https://educonnect.fr",
 ]
 _cors_env = os.environ.get('DJANGO_CORS_ORIGINS', '')
 CORS_ALLOWED_ORIGINS = _CORS_DEFAULTS + [o.strip() for o in _cors_env.split(',') if o.strip()]
 
-# Autoriser automatiquement tous les domaines et previews Vercel
+# Autoriser automatiquement tous les domaines et previews Vercel & Cloudflare Pages
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://.*\.vercel\.app$",
+    r"^https://.*\.pages\.dev$",
 ]
 
 # Securite production (uniquement quand DEBUG=False ; Render force deja le HTTPS, pas de SECURE_SSL_REDIRECT)
