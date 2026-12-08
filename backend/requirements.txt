@@ -3,18 +3,18 @@ Django==6.0.4
 django-cors-headers==4.9.0
 djangorestframework==3.17.1
 djangorestframework_simplejwt==5.5.1
-pillow==12.3.0
+pillow==12.2.0
 PyJWT==2.12.1
 sqlparse==0.5.5
 tzdata==2026.1
 # Deploiement production (Render / PostgreSQL)
 gunicorn==23.0.0
 whitenoise==6.9.0
-psycopg2-binary>=2.9.9
+psycopg2-binary==2.9.10
 # Chat temps reel (Django Channels)
 channels==4.3.2
 daphne==4.2.3
 channels-redis==4.3.0
-google-auth==2.24.0
-requests>=2.31.0
+google-auth==2.63.3
+requests==2.32.5
 
