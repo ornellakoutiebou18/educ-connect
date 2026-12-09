@@ -293,3 +293,77 @@ Use the exact SMTP variables shown above. Never put API keys or SMTP passwords i
 
 If the provider is selected without its key or configuration, startup logs a warning;
 verification is never bypassed and new users remain blocked until email works.
+
+## 10. Free plans / Offres gratuites
+
+### Français
+
+**PostgreSQL Render Free : non acceptable pour les données réelles.** Une base
+PostgreSQL Render Free expire 30 jours après sa création. Après la période de grâce de
+14 jours, les données sont supprimées et il n'y a pas de sauvegardes. Choisissez l'une
+de ces options avant d'utiliser la production :
+
+1. Un PostgreSQL Render payant avec sauvegardes et conservation persistante.
+2. Un PostgreSQL managé externe sans expiration, connecté par `DATABASE_URL`.
+
+Attention : la configuration actuelle de `settings.py` détecte PostgreSQL via
+`DATABASE_URL`, mais ne transmet pas encore les paramètres de requête comme
+`?sslmode=require` à Django. Pour un PostgreSQL externe qui exige SSL, une modification
+de code sera nécessaire avant le déploiement. Ne contournez pas cette exigence en
+supprimant `sslmode=require`.
+
+**Render Free Key Value / Redis.** Le Key Value Free est en mémoire uniquement. Il peut
+servir de couche Channels temporaire, car aucune donnée métier importante n'est stockée
+dans Redis : les messages de chat sont enregistrés en base. Toutefois, les groupes
+WebSocket sont perdus au redémarrage et cette configuration ne convient pas à une
+montée en charge multi-instance.
+
+**Disque du service web.** Les services web Free n'ont pas de disque persistant. Les
+avatars utilisateurs (`avatars/`) et logos d'établissements (`schools/logos/`) stockés
+avec Django peuvent disparaître après redéploiement ou redémarrage. Le plus petit
+correctif sûr est de configurer un stockage objet externe compatible S3 ou Cloudinary.
+Ce correctif n'est pas implémenté dans cette PR.
+
+**Sommeil du service.** Après environ 15 minutes sans activité, le service peut dormir
+et la première requête peut être lente. L'interface actuelle n'affiche pas de message
+« serveur en réveil » et ne réessaie pas les timeouts ou erreurs 5xx ; elle affiche des
+messages d'erreur génériques. Une amélioration UI/retry est nécessaire, mais n'est pas
+implémentée dans cette PR.
+
+**Email.** Préférez Resend ou Brevo via HTTPS avec une adresse expéditeur vérifiée.
+L'utilisation d'une adresse Gmail dans `From` via un fournisseur tiers peut être
+refusée ou classée comme spam. Utilisez un domaine expéditeur vérifié.
+
+### English
+
+**Render Free PostgreSQL is not acceptable for real data.** A Render Free PostgreSQL
+database expires 30 days after creation. After a 14-day grace period, the data is
+deleted and there are no backups. Before production use, choose either:
+
+1. Paid Render PostgreSQL with persistence and backups.
+2. An external managed PostgreSQL database with no expiry, connected through
+   `DATABASE_URL`.
+
+The current `settings.py` detects PostgreSQL from `DATABASE_URL`, but it does not yet
+forward URL query parameters such as `?sslmode=require` to Django. External PostgreSQL
+that requires SSL needs a future code change before deployment. Do not remove
+`sslmode=require` to hide the problem.
+
+**Render Free Key Value / Redis.** Free Key Value is in-memory only. It is acceptable
+as a temporary Channels layer because no important business state is stored in Redis;
+chat messages are persisted in the database. WebSocket groups are lost on restart,
+however, and this is not suitable for multi-instance scaling.
+
+**Web service disk.** Free web services have no persistent disk. User avatars
+(`avatars/`) and school logos (`schools/logos/`) stored through Django may disappear
+after a restart or redeploy. The smallest safe fix is external S3-compatible object
+storage or Cloudinary. This PR does not implement that fix.
+
+**Service sleep.** After roughly 15 minutes idle, the service may sleep and the first
+request may be slow. The current frontend has no friendly “server waking up” message
+and does not retry timeouts or 5xx responses; it shows generic errors. UI/retry work is
+required but is not included in this PR.
+
+**Email.** Prefer Resend or Brevo over HTTPS with a verified sender address. Sending
+`From` a Gmail address through a third-party provider may be rejected or delivered to
+spam. Use a verified sender domain.
