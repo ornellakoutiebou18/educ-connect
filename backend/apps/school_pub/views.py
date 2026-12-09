@@ -60,6 +60,13 @@ class EtablissementViewSet(viewsets.ModelViewSet):
             return Response(serializer.data)
             
         # POST
+        if EtablissementAvis.objects.filter(
+            etablissement=etablissement, auteur=request.user
+        ).exists():
+            return Response(
+                {'detail': 'Vous avez déjà laissé un avis pour cet établissement.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         serializer = EtablissementAvisSerializer(data=request.data, context={'request': request})
         if serializer.is_valid():
             try:
@@ -70,6 +77,6 @@ class EtablissementViewSet(viewsets.ModelViewSet):
                 etablissement.note_moyenne = round(moyenne, 1)
                 etablissement.save()
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
-            except Exception as e:
+            except Exception:
                 return Response({'detail': 'Vous avez déjà laissé un avis pour cet établissement.'}, status=status.HTTP_400_BAD_REQUEST)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
