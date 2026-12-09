@@ -28,15 +28,6 @@ class ChatInvitationViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         # Vérifier si une invitation existe déjà
-        receiver_id = request.data.get('receiver_id')
-        existing = ChatInvitation.objects.filter(
-            Q(sender=request.user, receiver_id=receiver_id) |
-            Q(sender_id=receiver_id, receiver=request.user)
-        ).first()
-        if existing:
-            serializer = self.get_serializer(existing)
-            return Response(serializer.data)
-
         response = super().create(request, *args, **kwargs)
         if response.status_code == status.HTTP_201_CREATED:
             try:
@@ -63,6 +54,12 @@ class ChatInvitationViewSet(viewsets.ModelViewSet):
             return Response(
                 {'detail': 'Vous n\'êtes pas le destinataire de cette invitation.'},
                 status=status.HTTP_403_FORBIDDEN
+            )
+
+        if invitation.statut != 'en_attente':
+            return Response(
+                {'detail': 'Cette invitation a déjà été traitée.'},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         statut_raw = str(request.data.get('statut', '')).strip().lower()
