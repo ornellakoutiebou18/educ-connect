@@ -15,6 +15,8 @@ class EventViewSet(viewsets.ModelViewSet):
         # Lecture (list/retrieve) publique ; tout le reste authentifié.
         if self.action in ['list', 'retrieve']:
             return [permissions.AllowAny()]
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [permissions.IsAdminUser()]
         return [permissions.IsAuthenticated()]
 
     @action(detail=True, methods=['post'])
