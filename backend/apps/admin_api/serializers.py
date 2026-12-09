@@ -64,9 +64,11 @@ class AdminSchoolSerializer(serializers.ModelSerializer):
 
 
 class AdminEventSerializer(serializers.ModelSerializer):
+    etablissement = serializers.PrimaryKeyRelatedField(
+        queryset=Etablissement.objects.all(), write_only=True
+    )
     ecole = serializers.SerializerMethodField()
     ville = serializers.SerializerMethodField()
-    type = serializers.CharField(read_only=True)
     date = serializers.SerializerMethodField()
     heure = serializers.SerializerMethodField()
     inscrits = serializers.SerializerMethodField()
@@ -75,9 +77,17 @@ class AdminEventSerializer(serializers.ModelSerializer):
     class Meta:
         model = Event
         fields = [
-            'id', 'titre', 'ecole', 'ville', 'type', 'date', 'heure',
+            'id', 'titre', 'etablissement', 'ecole', 'ville', 'type', 'date', 'heure',
             'description', 'inscrits', 'status', 'date_debut', 'date_fin',
         ]
+        read_only_fields = ['id', 'ecole', 'ville', 'date', 'heure', 'inscrits', 'status']
+
+    def validate(self, attrs):
+        if attrs['date_fin'] <= attrs['date_debut']:
+            raise serializers.ValidationError({
+                'date_fin': 'La date de fin doit être postérieure à la date de début.'
+            })
+        return attrs
 
     def get_ecole(self, obj):
         return obj.etablissement.sigle or obj.etablissement.nom

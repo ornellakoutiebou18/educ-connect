@@ -250,7 +250,7 @@ REST_FRAMEWORK = {
     # Authentification JWT activee globalement (fix B1 : sans cela, les tokens
     # Bearer envoyes par le frontend etaient ignores -> 403 sur tous les endpoints proteges)
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'apps.users.authentication.VerifiedJWTAuthentication',
     ],
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.AnonRateThrottle',

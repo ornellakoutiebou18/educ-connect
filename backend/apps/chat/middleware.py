@@ -17,7 +17,11 @@ def get_user_from_token(token):
     try:
         payload = jwt_decode(token, settings.SECRET_KEY, algorithms=["HS256"])
         User = get_user_model()
-        return User.objects.get(id=payload["user_id"])
+        user = User.objects.get(id=payload["user_id"])
+        if user.statut_verification != "verified":
+            from django.contrib.auth.models import AnonymousUser
+            return AnonymousUser()
+        return user
     except (InvalidTokenError, ExpiredSignatureError, DecodeError,
             get_user_model().DoesNotExist, KeyError, ValueError):
         from django.contrib.auth.models import AnonymousUser

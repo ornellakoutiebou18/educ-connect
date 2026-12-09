@@ -9,6 +9,11 @@ from .serializers import PostSerializer, PostCreateSerializer, PostReplySerializ
 from apps.notifications.models import Notification
 
 
+class IsPostOwnerOrAdmin(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.auteur_id == request.user.id or request.user.is_staff
+
+
 class PostViewSet(viewsets.ModelViewSet):
     """
     GET    /api/posts/?communaute=bachelier  → liste des posts
@@ -32,6 +37,8 @@ class PostViewSet(viewsets.ModelViewSet):
             qs = qs.filter(communaute=communaute)
         if tag and tag != 'Tous':
             qs = qs.filter(tag=tag)
+        if not self.request.user.is_staff and self.request.user.role in {'bachelier', 'etudiant'}:
+            qs = qs.filter(communaute=self.request.user.role)
         return qs.order_by('-est_epingle', '-date')
 
     def get_serializer_class(self):
@@ -39,13 +46,12 @@ class PostViewSet(viewsets.ModelViewSet):
             return PostCreateSerializer
         return PostSerializer
 
+    def get_permissions(self):
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [permissions.IsAuthenticated(), IsPostOwnerOrAdmin()]
+        return super().get_permissions()
+
     def destroy(self, request, *args, **kwargs):
-        post = self.get_object()
-        if post.auteur != request.user and not request.user.is_staff:
-            return Response(
-                {'detail': 'Vous ne pouvez supprimer que vos propres posts.'},
-                status=status.HTTP_403_FORBIDDEN
-            )
         return super().destroy(request, *args, **kwargs)
 
     # ── Action : like / unlike ────────────────────────────────────────────────
@@ -87,7 +93,9 @@ class PostViewSet(viewsets.ModelViewSet):
     # ── Action : statistiques communautaires réelles ──────────────────────────
     @action(detail=False, methods=['get'])
     def stats(self, request):
-        communaute = request.query_params.get('communaute', 'bachelier')
+        communaute = request.query_params.get('communaute', request.user.role)
+        if not request.user.is_staff and request.user.role in {'bachelier', 'etudiant'}:
+            communaute = request.user.role
         from django.contrib.auth import get_user_model
         User = get_user_model()
         membres_count = User.objects.filter(role=communaute).count()
