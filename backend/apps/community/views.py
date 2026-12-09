@@ -9,6 +9,11 @@ from .serializers import PostSerializer, PostCreateSerializer, PostReplySerializ
 from apps.notifications.models import Notification
 
 
+class IsPostOwnerOrAdmin(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.auteur_id == request.user.id or request.user.is_staff
+
+
 class PostViewSet(viewsets.ModelViewSet):
     """
     GET    /api/posts/?communaute=bachelier  → liste des posts
@@ -39,13 +44,12 @@ class PostViewSet(viewsets.ModelViewSet):
             return PostCreateSerializer
         return PostSerializer
 
+    def get_permissions(self):
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [permissions.IsAuthenticated(), IsPostOwnerOrAdmin()]
+        return super().get_permissions()
+
     def destroy(self, request, *args, **kwargs):
-        post = self.get_object()
-        if post.auteur != request.user and not request.user.is_staff:
-            return Response(
-                {'detail': 'Vous ne pouvez supprimer que vos propres posts.'},
-                status=status.HTTP_403_FORBIDDEN
-            )
         return super().destroy(request, *args, **kwargs)
 
     # ── Action : like / unlike ────────────────────────────────────────────────
