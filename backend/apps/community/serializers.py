@@ -55,3 +55,11 @@ class PostCreateSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data['auteur'] = self.context['request'].user
         return super().create(validated_data)
+
+    def validate_communaute(self, value):
+        user = self.context['request'].user
+        if not user.is_staff and value != user.role:
+            raise serializers.ValidationError(
+                'Vous ne pouvez publier que dans votre communauté.'
+            )
+        return value

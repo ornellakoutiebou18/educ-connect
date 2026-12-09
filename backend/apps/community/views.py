@@ -37,6 +37,8 @@ class PostViewSet(viewsets.ModelViewSet):
             qs = qs.filter(communaute=communaute)
         if tag and tag != 'Tous':
             qs = qs.filter(tag=tag)
+        if not self.request.user.is_staff and self.request.user.role in {'bachelier', 'etudiant'}:
+            qs = qs.filter(communaute=self.request.user.role)
         return qs.order_by('-est_epingle', '-date')
 
     def get_serializer_class(self):
@@ -91,7 +93,9 @@ class PostViewSet(viewsets.ModelViewSet):
     # ── Action : statistiques communautaires réelles ──────────────────────────
     @action(detail=False, methods=['get'])
     def stats(self, request):
-        communaute = request.query_params.get('communaute', 'bachelier')
+        communaute = request.query_params.get('communaute', request.user.role)
+        if not request.user.is_staff and request.user.role in {'bachelier', 'etudiant'}:
+            communaute = request.user.role
         from django.contrib.auth import get_user_model
         User = get_user_model()
         membres_count = User.objects.filter(role=communaute).count()
