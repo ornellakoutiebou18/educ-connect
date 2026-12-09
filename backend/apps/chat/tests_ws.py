@@ -28,10 +28,12 @@ class ChatWebSocketTest(TransactionTestCase):
         self.user1 = User.objects.create_user(
             username="alice_ws", email="alice_ws@test.com", password=PASSWORD,
             first_name="Alice", last_name="Test", role="etudiant",
+            statut_verification="verified",
         )
         self.user2 = User.objects.create_user(
             username="bob_ws", email="bob_ws@test.com", password=PASSWORD,
             first_name="Bob", last_name="Test", role="etudiant",
+            statut_verification="verified",
         )
         self.invitation = ChatInvitation.objects.create(
             sender=self.user1, receiver=self.user2, statut="acceptee",
