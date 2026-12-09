@@ -237,3 +237,59 @@ verification code, log in, confirm normal-user event creation is denied (`403`),
 editing another user's post is denied (`403`), test events/notifications/two-user chat,
 check `/api/health/`, and inspect Render logs for database, Redis, SMTP, CORS, and
 WebSocket errors.
+
+## 9. Email provider choice / Choix du fournisseur email
+
+### Français
+
+Render Free bloque les ports SMTP sortants 25, 465 et 587. Un plan payant permet
+465/587, mais le port 25 reste bloqué. Choisissez une seule option :
+
+**Option A — HTTPS (recommended on Render Free): Resend or Brevo**
+
+Resend:
+
+```text
+DJANGO_EMAIL_PROVIDER=resend
+RESEND_API_KEY=<secret Render uniquement>
+DJANGO_DEFAULT_FROM_EMAIL=<domaine expéditeur vérifié>
+```
+
+Brevo:
+
+```text
+DJANGO_EMAIL_PROVIDER=brevo
+BREVO_API_KEY=<secret Render uniquement>
+DJANGO_DEFAULT_FROM_EMAIL=<domaine expéditeur vérifié>
+```
+
+**Option B — SMTP (paid Render plan only):**
+
+```text
+DJANGO_EMAIL_PROVIDER=smtp
+DJANGO_EMAIL_HOST=<hôte SMTP>
+DJANGO_EMAIL_PORT=465 ou 587
+DJANGO_EMAIL_HOST_USER=<compte SMTP>
+DJANGO_EMAIL_HOST_PASSWORD=<secret Render uniquement>
+DJANGO_EMAIL_USE_TLS=true
+DJANGO_DEFAULT_FROM_EMAIL=<domaine expéditeur vérifié>
+```
+
+Ne configurez pas seulement `DJANGO_EMAIL_PROVIDER` sans sa clé/API ou ses paramètres
+SMTP : le backend affichera un avertissement et les nouveaux comptes resteront bloqués.
+
+### English
+
+Render Free blocks outbound SMTP ports 25, 465, and 587. Paid plans allow 465/587,
+but port 25 remains blocked. Choose one option:
+
+**Option A — HTTPS (recommended on Render Free): Resend or Brevo**
+
+Use the exact variables shown above. The HTTPS API avoids SMTP port restrictions.
+
+**Option B — SMTP (paid Render plan only)**
+
+Use the exact SMTP variables shown above. Never put API keys or SMTP passwords in Git.
+
+If the provider is selected without its key or configuration, startup logs a warning;
+verification is never bypassed and new users remain blocked until email works.

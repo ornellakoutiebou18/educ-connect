@@ -15,6 +15,7 @@ Django==6.0.4
 django-cors-headers==4.9.0
 djangorestframework==3.17.1
 djangorestframework_simplejwt==5.5.1
+django-anymail==15.3
 google-auth==2.63.3
 gunicorn==23.0.0
 hyperlink==21.0.0

@@ -74,6 +74,7 @@ INSTALLED_APPS = [
 
     # Token blacklist (deconnexion JWT validee)
     'rest_framework_simplejwt.token_blacklist',
+    'anymail',
 
     # Local apps
     'apps.events',
@@ -220,22 +221,17 @@ from datetime import timedelta
 
 # Email : console en dev (les mails s'affichent dans la console du serveur),
 # SMTP en production si DJANGO_EMAIL_HOST est fourni (lié à la rec 8.4).
-if os.environ.get('DJANGO_EMAIL_HOST'):
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST = os.environ.get('DJANGO_EMAIL_HOST')
-    EMAIL_PORT = int(os.environ.get('DJANGO_EMAIL_PORT', '587'))
-    EMAIL_HOST_USER = os.environ.get('DJANGO_EMAIL_HOST_USER', '')
-    EMAIL_HOST_PASSWORD = os.environ.get('DJANGO_EMAIL_HOST_PASSWORD', '')
-    EMAIL_USE_TLS = os.environ.get('DJANGO_EMAIL_USE_TLS', 'true').lower() in ('1', 'true', 'yes')
-    DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'noreply@educonnect.bf')
-else:
-    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-    DEFAULT_FROM_EMAIL = 'noreply@educonnect.bf'
-    if not DEBUG:
-        logging.getLogger(__name__).warning(
-            'Production email verification is enabled but DJANGO_EMAIL_HOST is missing; '
-            'new users will not receive verification emails and will remain blocked.'
-        )
+from .email_config import build_email_config
+
+_email_config = build_email_config(os.environ)
+for _email_key, _email_value in _email_config.items():
+    if _email_key != 'EMAIL_CONFIGURED':
+        globals()[_email_key] = _email_value
+if not _email_config['EMAIL_CONFIGURED'] and not DEBUG:
+    logging.getLogger(__name__).warning(
+        'Production email verification is enabled but no email backend is configured; '
+        'set DJANGO_EMAIL_PROVIDER and its credentials. New users will remain blocked.'
+    )
 
 # URL du frontend (pour construire les liens de réinitialisation de mot de passe en prod).
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
