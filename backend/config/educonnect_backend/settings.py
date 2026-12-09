@@ -144,17 +144,9 @@ _DATABASE_URL = os.environ.get('DATABASE_URL')
 _DB_PATH = os.environ.get('DB_PATH')
 
 if _DATABASE_URL and (_DATABASE_URL.startswith('postgres://') or _DATABASE_URL.startswith('postgresql://')):
-    from urllib.parse import urlparse
-    _url = urlparse(_DATABASE_URL)
+    from .database_config import build_postgres_config
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': _url.path.lstrip('/'),
-            'USER': _url.username,
-            'PASSWORD': _url.password,
-            'HOST': _url.hostname,
-            'PORT': _url.port or 5432,
-        }
+        'default': build_postgres_config(_DATABASE_URL)
     }
 else:
     DATABASES = {
