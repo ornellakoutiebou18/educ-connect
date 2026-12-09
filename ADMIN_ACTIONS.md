@@ -186,3 +186,54 @@ Please send back:
 - Whether Fix 1 (`148256c`) triggered a production redeploy.
 
 Do not send secret values.
+
+## 8. Email, persistence, and post-deploy smoke test / Email, persistence et test de fumée
+
+### Français
+
+Avec `DJANGO_DEBUG=False`, l'absence de `DJANGO_EMAIL_HOST` déclenche un avertissement
+au démarrage et utilise le backend email console de Django. Cela ne désactive pas la
+vérification : les nouveaux comptes restent bloqués tant que le code n'est pas reçu et
+saisi. Configurez dans Render :
+
+```text
+DJANGO_EMAIL_HOST=<hôte SMTP>
+DJANGO_EMAIL_PORT=587
+DJANGO_EMAIL_HOST_USER=<compte SMTP>
+DJANGO_EMAIL_HOST_PASSWORD=<secret saisi uniquement dans Render>
+DJANGO_EMAIL_USE_TLS=true
+DJANGO_DEFAULT_FROM_EMAIL=<adresse expéditeur vérifiée>
+```
+
+`DATABASE_URL` doit pointer vers PostgreSQL persistant. Ne réinitialisez jamais,
+n'effacez jamais et ne recréez jamais la base de production. N'utilisez pas le fallback
+SQLite ni une base de test personnelle. Les migrations doivent être appliquées vers
+l'avant et conservées dans les logs de déploiement.
+
+Après chaque déploiement, vérifiez avec des comptes de test contrôlés :
+
+1. Inscription et réception de l'email de vérification.
+2. Saisie du code, vérification réussie et nouvelle connexion.
+3. Accès au tableau de bord authentifié.
+4. Création d'événement refusée pour un utilisateur normal (`403`).
+5. Modification du post d'un autre utilisateur refusée (`403`).
+6. Événements, notifications et échange de messages entre deux comptes.
+7. `/api/health/` répond `{"status":"ok"}`.
+8. Logs Render vérifiés pour PostgreSQL, Redis, SMTP, CORS et WebSocket.
+
+### English
+
+With `DJANGO_DEBUG=False`, a missing `DJANGO_EMAIL_HOST` produces a startup warning
+and uses Django's console email backend. Verification is not bypassed: new accounts
+remain blocked until the code is delivered and entered. Configure the SMTP variables
+above directly in Render; never commit or send their secret values.
+
+`DATABASE_URL` must point to persistent production PostgreSQL. Never reset, drop, or
+recreate the production database. Never use the SQLite fallback or a personal test
+database. Apply migrations forward-only and retain the deployment logs.
+
+After every deployment, run the same smoke checklist: register, receive and enter the
+verification code, log in, confirm normal-user event creation is denied (`403`), confirm
+editing another user's post is denied (`403`), test events/notifications/two-user chat,
+check `/api/health/`, and inspect Render logs for database, Redis, SMTP, CORS, and
+WebSocket errors.

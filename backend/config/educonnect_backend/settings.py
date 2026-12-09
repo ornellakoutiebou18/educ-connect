@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 import os
 import sys
+import logging
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -230,6 +231,11 @@ if os.environ.get('DJANGO_EMAIL_HOST'):
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
     DEFAULT_FROM_EMAIL = 'noreply@educonnect.bf'
+    if not DEBUG:
+        logging.getLogger(__name__).warning(
+            'Production email verification is enabled but DJANGO_EMAIL_HOST is missing; '
+            'new users will not receive verification emails and will remain blocked.'
+        )
 
 # URL du frontend (pour construire les liens de réinitialisation de mot de passe en prod).
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
