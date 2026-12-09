@@ -43,6 +43,10 @@ class Post(models.Model):
         verbose_name = 'Post'
         verbose_name_plural = 'Posts'
         ordering = ['-est_epingle', '-date']
+        indexes = [
+            models.Index(fields=['communaute', '-date'], name='post_community_date_idx'),
+            models.Index(fields=['auteur', '-date'], name='post_author_date_idx'),
+        ]
 
     def __str__(self):
         return f"[{self.communaute}] {self.auteur} — {self.contenu[:50]}"

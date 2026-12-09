@@ -29,6 +29,10 @@ class Notification(models.Model):
 
     class Meta:
         ordering = ['-date']
+        indexes = [
+            models.Index(fields=['destinataire', '-date'], name='notif_user_date_idx'),
+            models.Index(fields=['destinataire', 'lus', '-date'], name='notif_user_read_date_idx'),
+        ]
 
     def __str__(self):
         return f"{self.destinataire} — {self.titre}"

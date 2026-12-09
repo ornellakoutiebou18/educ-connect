@@ -16,6 +16,7 @@ class EtablissementViewSet(viewsets.ModelViewSet):
     """
     queryset = Etablissement.objects.all()
     serializer_class = EtablissementSerializer
+    pagination_class = __import__('config.educonnect_backend.pagination', fromlist=['OptionalPageNumberPagination']).OptionalPageNumberPagination
     
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy']:

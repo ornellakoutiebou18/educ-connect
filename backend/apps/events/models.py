@@ -26,6 +26,12 @@ class Event(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['date_debut'], name='event_start_idx'),
+            models.Index(fields=['etablissement', 'date_debut'], name='event_school_start_idx'),
+        ]
+
 
 class EventComment(models.Model):
     """Commentaire / question sur un evenement"""

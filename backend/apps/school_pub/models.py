@@ -33,6 +33,11 @@ class Etablissement(models.Model):
         verbose_name = 'Établissement'
         verbose_name_plural = 'Établissements'
         ordering = ['-est_featured', 'nom']
+        indexes = [
+            models.Index(fields=['ville'], name='school_city_idx'),
+            models.Index(fields=['domaine'], name='school_domain_idx'),
+            models.Index(fields=['-est_featured', 'nom'], name='school_featured_name_idx'),
+        ]
 
     def __str__(self):
         return f"{self.sigle or self.nom} — {self.ville}"
