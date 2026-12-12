@@ -93,6 +93,7 @@ DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=<the-real-render-host>
 DJANGO_CORS_ORIGINS=https://educ-connect.vercel.app
 FRONTEND_URL=https://educ-connect.vercel.app
+PYTHONUNBUFFERED=1
 DATABASE_URL=<managed PostgreSQL connection string>
 DJANGO_REDIS_URL=<managed Redis connection string>
 ```
@@ -103,6 +104,7 @@ Check each value:
 - `DJANGO_ALLOWED_HOSTS` must contain the real backend hostname.
 - `DJANGO_CORS_ORIGINS` must contain exactly `https://educ-connect.vercel.app`.
 - `FRONTEND_URL` must contain exactly `https://educ-connect.vercel.app`.
+- `PYTHONUNBUFFERED` must be exactly `1` so Render runtime/access logs are emitted promptly.
 - No value should contain `REPLACE-ME` or a personal test hostname.
 
 ### 3.5 Email / Email de production
@@ -148,16 +150,18 @@ Also confirm whether the Fix 1 commit `148256c` triggered a production redeploy.
 Open the official Vercel project that serves `https://educ-connect.vercel.app/`. Configure these variables for the **Production** environment:
 
 ```text
-VITE_API_URL=https://<the-real-render-host>/api
-VITE_WS_URL=wss://<the-real-render-host>/ws
+VITE_API_URL=https://educonnect-backend-whvh.onrender.com/api
+VITE_WS_URL=wss://educonnect-backend-whvh.onrender.com/ws
 ```
 
-Replace `<the-real-render-host>` with the verified Render hostname. Do not copy the hostname from a personal test project.
+The values above are the currently verified working Render service values. If the production service changes, replace the hostname with the verified Render hostname; do not copy it from a personal test project.
+`VITE_API_URL` is used as-is as the Axios `baseURL`, so it must include the backend `/api` prefix and must not have a trailing slash.
 
 Check:
 
 - Vercel shows the variables under the Production environment.
-- The values contain no trailing slash after `/api` or `/ws`.
+- `VITE_API_URL` must end with `/api`, without a trailing slash after it. `ENDPOINTS` in `frontend/src/config/api.js` provide the `/auth/...`, `/users/...`, and other path suffixes; the resulting requests must reach paths such as `/api/auth/register/`.
+- `VITE_WS_URL` must end with `/ws`, without a trailing slash.
 - A new production deployment is created after saving the variables.
 - Browser network requests go to the verified Render backend.
 - The browser console has no CORS errors.
