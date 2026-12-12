@@ -295,6 +295,7 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
     """GET /api/users/ — Liste des membres (pour le chat/invitations)"""
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = UserSerializer
+    pagination_class = __import__('config.educonnect_backend.pagination', fromlist=['OptionalPageNumberPagination']).OptionalPageNumberPagination
 
     def get_queryset(self):
         qs = User.objects.exclude(id=self.request.user.id)

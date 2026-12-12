@@ -61,3 +61,10 @@ class EventAuthorizationAndCreationTests(TestCase):
         response = self.client.post("/api/admin/events/", payload, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertIn("date_fin", response.data)
+
+    def test_page_parameter_returns_paginated_event_response(self):
+        response = self.client.get("/api/events/?page=1")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("count", response.data)
+        self.assertIn("results", response.data)

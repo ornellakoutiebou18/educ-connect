@@ -26,6 +26,7 @@ class PostViewSet(viewsets.ModelViewSet):
     POST   /api/posts/{id}/pin/              → épingler (admin)
     """
     permission_classes = [permissions.IsAuthenticated]
+    pagination_class = __import__('config.educonnect_backend.pagination', fromlist=['OptionalPageNumberPagination']).OptionalPageNumberPagination
 
     def get_queryset(self):
         qs = Post.objects.select_related('auteur').prefetch_related(

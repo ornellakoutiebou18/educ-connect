@@ -10,6 +10,7 @@ from apps.notifications.models import Notification
 class EventViewSet(viewsets.ModelViewSet):
     queryset = Event.objects.all().order_by('date_debut')
     serializer_class = EventSerializer
+    pagination_class = __import__('config.educonnect_backend.pagination', fromlist=['OptionalPageNumberPagination']).OptionalPageNumberPagination
 
     def get_permissions(self):
         # Lecture (list/retrieve) publique ; tout le reste authentifié.

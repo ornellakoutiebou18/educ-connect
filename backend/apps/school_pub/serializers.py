@@ -27,6 +27,16 @@ class EtablissementAvisSerializer(serializers.ModelSerializer):
         validated_data['auteur'] = self.context['request'].user
         return super().create(validated_data)
 
+    def validate_note(self, value):
+        if value < 1 or value > 5:
+            raise serializers.ValidationError('La note doit être comprise entre 1 et 5.')
+        return value
+
+    def validate_commentaire(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError('Le commentaire ne peut pas être vide.')
+        return value.strip()
+
 class EtablissementSerializer(serializers.ModelSerializer):
     avis = EtablissementAvisSerializer(many=True, read_only=True)
     nombre_avis = serializers.SerializerMethodField()

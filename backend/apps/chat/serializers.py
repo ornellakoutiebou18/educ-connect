@@ -33,6 +33,22 @@ class ChatInvitationSerializer(serializers.ModelSerializer):
         validated_data['sender'] = self.context['request'].user
         return super().create(validated_data)
 
+    def validate_receiver_id(self, receiver):
+        sender = self.context['request'].user
+        if receiver.id == sender.id:
+            raise serializers.ValidationError(
+                'Vous ne pouvez pas vous inviter vous-même.'
+            )
+        if ChatInvitation.objects.filter(sender=sender, receiver=receiver).exists():
+            raise serializers.ValidationError(
+                'Une invitation existe déjà entre ces utilisateurs.'
+            )
+        if ChatInvitation.objects.filter(sender=receiver, receiver=sender).exists():
+            raise serializers.ValidationError(
+                'Une invitation existe déjà entre ces utilisateurs.'
+            )
+        return receiver
+
 
 class PrivateMessageSerializer(serializers.ModelSerializer):
     sender = UserSerializer(read_only=True)
